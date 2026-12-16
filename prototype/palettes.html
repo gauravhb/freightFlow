@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreightFlow palette options</title>
+<meta name="claude:search" content="A side-by-side comparison of five colour palettes for a logistics control-tower web app. Each option is shown as a small mock dashboard with sidebar, KPI tiles, a shipment table with status badges and buttons. Used to pick a UI colour scheme.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#111;font:15px/1.5 Inter,system-ui,sans-serif}
+header{max-width:1240px;margin:auto;padding:32px 20px 8px}
+h1{font-size:36px;line-height:1.05;margin:0 0 8px}
+header p{margin:0;color:#555;max-width:70ch}
+main{max-width:1240px;margin:auto;padding:16px 20px 48px;display:grid;gap:36px}
+section h2{font-size:20px;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+section>p{margin:0 0 12px;color:#555}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.sw span{display:flex;align-items:center;gap:6px;font-size:13px;color:#444;border:1px solid #e5e5e5;border-radius:20px;padding:3px 10px 3px 4px}
+.sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.1)}
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);border:1px solid #ddd;border-radius:12px;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.side{background:var(--side);color:var(--sideInk);padding:18px 12px;border-right:1px solid var(--line)}
+.brand{font-weight:700;font-size:16px;padding:0 8px 4px}
+.brand small{display:block;font-weight:500;font-size:12px;opacity:.7}
+.nav{margin-top:16px;display:grid;gap:2px}
+.nav div{padding:8px 10px;border-radius:8px;font-size:14px;opacity:.85}
+.nav .on{background:var(--activeBg);color:var(--activeInk);opacity:1;font-weight:600}
+.body{padding:20px;display:grid;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top h3{margin:0;font-size:20px;color:var(--head)}
+.btns{display:flex;gap:8px}
+button{font:inherit;font-weight:600;font-size:14px;border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid transparent}
+.pri{background:var(--acc);color:#fff}
+.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;color:var(--head)}
+.kpi span{font-size:13px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:10px 14px;border-bottom:1px solid var(--line)}
+td{padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border:0}
+a{color:var(--acc);font-weight:600;text-decoration:none}
+.b{font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.g{background:#dcfce7;color:#166534}.a{background:#fef3c7;color:#92400e}.r{background:#fee2e2;color:#991b1b}
+.pill{font-size:12px;font-weight:600;padding:2px 10px;border-radius:20px;background:#f3f4f6;color:#374151}
+.scroll{overflow-x:auto}
+@media(max-width:700px){.app{grid-template-columns:1fr}.side{display:none}}
+</style></head><body>
+<header><h1>Pick a palette for FreightFlow</h1>
+<p>Each option shows the same control-tower screen. Status badges (green, amber, red) stay the same in all of them. Sample data only.</p></header>
+<main id="m"></main>
+<script>
+{
+const P=[
+ {n:'A. Graphite + blue',d:'Most standard enterprise SaaS look. Calm and neutral.',bg:'#F9FAFB',card:'#fff',ink:'#374151',head:'#111827',mute:'#6B7280',line:'#E5E7EB',side:'#fff',sideInk:'#374151',activeBg:'#EFF6FF',activeInk:'#1D4ED8',acc:'#2563EB'},
+ {n:'B. Charcoal + signal orange',d:'Dark sidebar, orange from rail and logistics signage. Industrial and energetic.',bg:'#FAFAF9',card:'#fff',ink:'#44403C',head:'#1C1917',mute:'#78716C',line:'#E7E5E4',side:'#1C1917',sideInk:'#E7E5E4',activeBg:'#EA580C',activeInk:'#fff',acc:'#EA580C'},
+ {n:'C. Monochrome + indigo',d:'Black and white with a soft indigo for key actions. Minimal and modern.',bg:'#fff',card:'#fff',ink:'#27272A',head:'#09090B',mute:'#71717A',line:'#EAEAEA',side:'#fff',sideInk:'#27272A',activeBg:'#EEF2FF',activeInk:'#4338CA',acc:'#4F46E5'},
+ {n:'D. Slate + forest green',d:'Deep green accent on cool slate. Steady and trustworthy.',bg:'#F8FAFC',card:'#fff',ink:'#334155',head:'#0F172A',mute:'#64748B',line:'#E2E8F0',side:'#fff',sideInk:'#334155',activeBg:'#F0FDF4',activeInk:'#15803D',acc:'#15803D'},
+ {n:'E. Stone + violet',d:'Warm stone greys with a clear violet. Premium and distinctive.',bg:'#F5F5F4',card:'#fff',ink:'#44403C',head:'#1C1917',mute:'#78716C',line:'#E7E5E4',side:'#FAFAF9',sideInk:'#44403C',activeBg:'#F5F3FF',activeInk:'#6D28D9',acc:'#6D28D9'}
+];
+const rows=[['RLM/26-27/MMB/000412','TGHU 482193 1','Rail · DLIB→MLGC','g','Valid 2d 6h'],['RLM/26-27/MMB/000409','MSKU 771045 0','Terminal gate-in','a','Expires in 9h'],['RLM/26-27/MMB/000398','CMAU 309812 7','Last mile · PB10 KX 4471','r','Lapsed']];
+document.getElementById('m').innerHTML=P.map(p=>`<section><h2>${p.n}</h2><p>${p.d}</p>
+<div class="sw">${[['Accent',p.acc],['Headings',p.head],['Background',p.bg],['Sidebar',p.side],['Borders',p.line]].map(([l,c])=>`<span><i style="background:${c}"></i>${l} ${c}</span>`).join('')}</div>
+<div class="app" style="--bg:${p.bg};--card:${p.card};--ink:${p.ink};--head:${p.head};--mute:${p.mute};--line:${p.line};--side:${p.side};--sideInk:${p.sideInk};--activeBg:${p.activeBg};--activeInk:${p.activeInk};--acc:${p.acc}">
+<div class="side"><div class="brand">Relink Logistics<small>Powered by FreightFlow</small></div><div class="nav">${['Control tower','Bookings','Rail linking','Exceptions','Auto-extend','Audit log'].map((x,i)=>`<div class="${i?'':'on'}">${x}</div>`).join('')}</div></div>
+<div class="body"><div class="top"><h3>Control tower</h3><div class="btns"><button class="sec">Upload eT-RR</button><button class="pri">New booking</button></div></div>
+<div class="kpis"><div class="kpi"><b>312</b><span>In transit</span></div><div class="kpi"><b>18</b><span>EWB expiring &lt;24h</span></div><div class="kpi"><b>7</b><span>Extension windows open</span></div><div class="kpi"><b>11</b><span>Open exceptions</span></div></div>
+<div class="card scroll"><table><thead><tr><th>LR number</th><th>Container</th><th>Current leg</th><th>e-Way Bill</th></tr></thead><tbody>${rows.map(r=>`<tr><td><a href="#">${r[0]}</a></td><td>${r[1]}</td><td><span class="pill">${r[2]}</span></td><td><span class="b ${r[3]}">${r[4]}</span></td></tr>`).join('')}</tbody></table></div></div></div></section>`).join('');
+}
+</script></body></html>
