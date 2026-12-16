@@ -336,7 +336,8 @@ function seedState(){
   aud(sp.c,U.desk.name,'Booking created',b.id,`EWB ${e.no} fetched · transporter check passed (${RELINK.gstin})`,`Booking ${b.id} · LR ${b.lr.no} v1.0 issued`);
   pb(b,'Road',b.t1.no,r.oc,sp.c+5*MIN);
   b.ev.push({at:sp.c+30*MIN,place:r.oc,src:'Ops',text:`Truck ${b.t1.no} left consignor`});
-  if(sp.s==='road1'&&sp.c+2*H<=NOW0)b.ev.push({at:sp.c+2*H,place:'NH, towards '+r.o,src:'Ops',text:'Driver update: on route to terminal'});
+  if(sp.s==='road1'&&sp.c+2*H<=NOW0)b.ev.push({at:sp.c+2*H,place:'On highway to '+r.o,src:'Ops',text:'Driver update: on route to terminal'});
+  if(sp.gi&&sp.gi-sp.c>20*H){for(let t=sod(sp.c)+DAY+11*H;t<sp.gi;t+=DAY)b.ev.push({at:t,place:'On highway to '+r.o,src:'Ops',text:'Driver update: on route to terminal'})}
   if(sp.gi){b.ev.push({at:sp.gi,place:r.o,src:'Terminal EDI',text:'Gate-in at origin terminal'});aud(sp.gi,U.rail.name,'Gate-in recorded',b.id,'Terminal '+r.o,'Dwell clock started');}
   if(sp.s==='terminal'){for(let d=sod(sp.gi)+DAY+8*H;d<=NOW0;d+=DAY)b.ev.push({at:d,place:r.o,src:'Terminal EDI',text:'In yard (daily EDI status)'})}
   if(rk){
@@ -608,7 +609,7 @@ function pDetail(id){
  <section class="card stp">${steps.map(([k,l,icn,v])=>{const j=STAGES.indexOf(k);return `<div class="st ${i>j||b.stage==='delivered'?'d':i===j?'c':''}"><div class="k">${ic(icn,14)}${l}</div><div class="v">${esc(v)}</div>${i===j&&sub[k]?`<div class="t">${esc(sub[k])}</div>`:''}</div>`}).join('')}</section>
  ${act(b)?(gap?`<div class="pbl r">${ic('alert')}<span class="grow">EWB Part B shows <b>${lb.mode} · ${esc(lb.ref)}</b>, but the container is on <b>${x.mode} · ${esc(x.ref)}</b></span><button class="red sm" data-a="fixgap" data-id="${b.id}">File Part B</button></div>`
   :`<div class="pbl g">${ic('check')}<span class="grow">EWB Part B matches the current leg: <b>${lb.mode} · ${esc(lb.ref)}</b></span></div>`):''}
- <section class="card"><div class="tabs" role="tablist">${[['ewb','e-Way Bill'],['lr','LR'],['rail','Rail'],['loc','Location'],['ch','Charges'],['au','Audit']].map(([k,t])=>`<button role="tab" class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>
+ <section class="card"><div class="tabs" role="tablist">${[['ewb','e-Way Bill'],['lr','LR'],['rail','Rail'],['loc','Location history'],['ch','Charges'],['au','Audit']].map(([k,t])=>`<button role="tab" class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>
  ${dTab(b)}</section>`;
 }
 function dTab(b){
@@ -629,11 +630,16 @@ function dTab(b){
   const ev=rakeEv(rk);return `<div class="pad" style="display:grid;gap:16px"><div class="kv">${[['RR number',rk.rr],['FNR',rk.fnr],['Route',rk.o+' → '+rk.d],['Rail distance',rk.km+' km'],['Linked',fdt(b.rrAt)],['ETA destination',fdt(rk.eta)]].map(([k,v])=>`<div><small>${k}</small><b class="num">${esc(v)}</b></div>`).join('')}</div>
   <div><h3>Station events <span class="tiny">(mock FNR feed)</span></h3><div class="tl">${ev.slice().reverse().map((y,j)=>`<div class="ti"><span class="tiny num">${fdt(y.at)}</span><span class="dot ${j?'f':''}"></span><span><b class="strong">${esc(y.ev)}</b> ${esc(y.stn)}</span></div>`).join('')}</div></div></div>`}
  if(tab==='loc'){
-  const evs=allEv(b),days=[];const start=Math.max(sod(b.created),sod(S.now)-6*DAY);
-  for(let d=sod(S.now);d>=start;d-=DAY){const end=d+DAY-1,last=evs.filter(y=>y.at<=end).pop();if(!last)continue;const same=sod(last.at)===d;
+  const SRC={'Terminal EDI':'Terminal','Rail feed (mock)':'Railway','Ops':'Relink ops'};
+  const evs=allEv(b),days=[];
+  const last=b.del?sod(b.del.at):sod(S.now),first=Math.max(sod(b.created),last-13*DAY);
+  for(let d=last;d>=first;d-=DAY){const end=d+DAY-1,ev=evs.filter(y=>y.at<=end).pop();if(!ev)continue;
+   const today=sod(d)===sod(S.now)&&S.now<d+21*H&&!b.del;
+   const moved=evs.filter(y=>y.at>=d&&y.at<=end);const top=moved[moved.length-1];
+   const what=top?top.text.replace(/ · FNR \d+/,'').replace(/^Passed /,'On train, passed ').replace(/^Departed /,'Train departed '):'No movement';
    const pbl=b.ewb.partB.filter(p=>p.at<=end).pop();
-   days.push(`<tr><td class="num">${dt(d)}</td><td class="strong">${esc(last.place)}</td><td class="tiny">${same?esc(last.text):'No movement'}</td><td>${esc(last.src)}</td><td>${pbl?esc(pbl.mode+' · '+pbl.place):'—'}</td></tr>`)}
-  return `<div class="pad" style="display:grid;gap:10px"><p class="tiny">One location per day, committed at 21:00 IST.</p><div class="card scroll"><table><thead><tr><th>Day</th><th>Location</th><th>Event</th><th>Source</th><th>EWB Part B</th></tr></thead><tbody>${days.join('')}</tbody></table></div></div>`}
+   days.push(`<tr><td class="num">${wd(d)} ${dt(d)}${today?'<div class="tiny">Today · saves 9 pm</div>':''}</td><td class="strong">${esc(ev.place)}</td><td>${top?esc(what):`<span class="tiny">${ev.src==='Rail feed (mock)'&&!/^Arrived/.test(ev.text)?'On train · no new station report':'No movement'}</span>`}${moved.length>1?`<div class="tiny">+${moved.length-1} more update${moved.length>2?'s':''}</div>`:''}</td><td>${esc(SRC[ev.src]||ev.src)}</td><td>${pbl?esc(pbl.mode+' · '+pbl.ref):'—'}</td></tr>`)}
+  return `<div class="pad" style="display:grid;gap:10px"><p class="tiny">Where the container was each day. Saved every evening at 9 pm and used as proof for EWB extensions and claims.</p><div class="card scroll"><table><thead><tr><th>Date</th><th>Where</th><th>What happened</th><th>Source</th><th>EWB showed</th></tr></thead><tbody>${days.join('')}</tbody></table></div></div>`}
  if(tab==='ch'){const c=b.ch,dw=dwellStart(b),over=dw?Math.max(0,(S.now-dw)/H-S.set.free):0,gr=Math.ceil(over/24)*S.set.ground,tot=c.fm+c.rail+c.lm;
   return `<div class="pad" style="display:grid;gap:14px"><div class="g4"><div class="stat"><small>Door to door</small><b>${inr(tot)}</b></div><div class="stat"><small>Road (on LR)</small><b>${inr(c.fm+c.lm)}</b></div><div class="stat"><small>Rail</small><b>${inr(c.rail)}</b></div><div class="stat"><small>Ground rent accruing</small><b>${inr(gr)}</b></div></div>
   <div class="card scroll"><table><thead><tr><th>Leg</th><th>Amount</th><th>Share</th></tr></thead><tbody>${[['First mile (road)',c.fm],['Rail',c.rail],['Last mile (road)',c.lm]].map(([k,v])=>`<tr><td>${k}</td><td class="num">${inr(v)}</td><td><div class="wb" style="min-width:120px"><div class="w" style="left:0;width:${v/tot*100}%;background:var(--acc)"></div></div></td></tr>`).join('')}</tbody></table></div></div>`}
