@@ -251,7 +251,7 @@ const CONSIGNEES=['Northern Yarn Mills','Prakash Distributors','Capital Auto Par
 const GOODS=['PVC resin','Auto components','Ceramic tiles','Basmati rice','Machinery parts','Cotton yarn','Steel pipes','Granite slabs','Packaged spices','Cotton bales'];
 const DRIVERS=['Ramesh Yadav','Sukhwinder Singh','Mohd. Irfan','Rajesh Patel','Kuldeep Kumar','Anil Jadhav','Suresh Gowda','Harpreet Singh','Vinod Meena','Manoj Tiwari','Prakash Naik','Baljeet Singh'];
 const PFX=['TGHU','MSKU','CMAU','TCLU','HLXU','BMOU','FCIU','SEGU','TRHU','CAIU','GESU','OOLU'];
-const USERS={tower:{name:'Neha Kulkarni',role:'Control tower',home:'tower'},desk:{name:'Amit Shah',role:'Booking desk',home:'bookings'},rail:{name:'Ravi Menon',role:'Rail / terminal desk',home:'rail'},admin:{name:'Sanjay Rao',role:'Tenant admin',home:'settings'}};
+const USERS={ops:{name:'Neha Kulkarni',role:'Relink Operations',home:'tower'}};
 const STAGES=['road1','terminal','rail','arrived','road2','delivered'];
 const STL={road1:'First mile',terminal:'At origin terminal',rail:'On rail',arrived:'At destination terminal',road2:'Last mile',delivered:'Delivered'};
 const gstin=st=>(SC[st]||'27')+'AA'+let_(3)+dig(4)+let_(1)+'1Z'+dig(1);
@@ -262,9 +262,9 @@ const charges=r=>({fm:Math.round((r.fm*85+3500)/100)*100,rail:Math.round((r.rail
 
 /* ---------- state ---------- */
 let S;
-const KEY='ffProto2';
+const KEY='ffProto3';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.v===2)return v}catch(e){}return null}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.v===3)return v}catch(e){}return null}
 
 function mkRake(key,r,dep,eta,rr,fnr){
  const rt=R[r],ev=[{at:dep-2*H,stn:rt.o,ev:'RR issued, loading complete'},{at:dep,stn:rt.o,ev:'Departed'}];
@@ -276,7 +276,7 @@ function mkRake(key,r,dep,eta,rr,fnr){
 
 function seedState(){
  seed=11;
- const st={v:2,now:NOW0,user:null,bookings:[],rakes:{},audit:[],res:{},blocked:[],seq:{lr:371,day:{}},
+ const st={v:3,now:NOW0,user:null,bookings:[],rakes:{},audit:[],res:{},blocked:[],seq:{lr:371,day:{}},
   set:{free:48,auto:true,lrFmt:'RLM/YY-YY/MMB/NNNNNN',bkgFmt:'BKG-DDMMYY-NNNN',digest:'19:00',alerts:'Control tower team, Ops manager',pw:true,otp:true,gsp:'Sandbox (mock GSP)',terms:'Goods are carried at owner’s risk unless insured. Subject to Mumbai jurisdiction. Claims must be notified within 7 days of delivery.',ground:3000}};
  S=st;
  const specs=[
@@ -333,30 +333,30 @@ function seedState(){
   // events + audit
   const U=USERS;
   b.ev.push({at:sp.c,place:r.oc,src:'Ops',text:'Booking created, LR v1.0 issued'});
-  aud(sp.c,U.desk.name,'Booking created',b.id,`EWB ${e.no} fetched · transporter check passed (${RELINK.gstin})`,`Booking ${b.id} · LR ${b.lr.no} v1.0 issued`);
+  aud(sp.c,U.ops.name,'Booking created',b.id,`EWB ${e.no} fetched · transporter check passed (${RELINK.gstin})`,`Booking ${b.id} · LR ${b.lr.no} v1.0 issued`);
   pb(b,'Road',b.t1.no,r.oc,sp.c+5*MIN);
   b.ev.push({at:sp.c+30*MIN,place:r.oc,src:'Ops',text:`Truck ${b.t1.no} left consignor`});
   if(sp.s==='road1'&&sp.c+2*H<=NOW0)b.ev.push({at:sp.c+2*H,place:'On highway to '+r.o,src:'Ops',text:'Driver update: on route to terminal'});
   if(sp.gi&&sp.gi-sp.c>20*H){for(let t=sod(sp.c)+DAY+11*H;t<sp.gi;t+=DAY)b.ev.push({at:t,place:'On highway to '+r.o,src:'Ops',text:'Driver update: on route to terminal'})}
-  if(sp.gi){b.ev.push({at:sp.gi,place:r.o,src:'Terminal EDI',text:'Gate-in at origin terminal'});aud(sp.gi,U.rail.name,'Gate-in recorded',b.id,'Terminal '+r.o,'Dwell clock started');}
+  if(sp.gi){b.ev.push({at:sp.gi,place:r.o,src:'Terminal EDI',text:'Gate-in at origin terminal'});aud(sp.gi,U.ops.name,'Gate-in recorded',b.id,'Terminal '+r.o,'Dwell clock started');}
   if(sp.s==='terminal'){for(let d=sod(sp.gi)+DAY+8*H;d<=NOW0;d+=DAY)b.ev.push({at:d,place:r.o,src:'Terminal EDI',text:'In yard (daily EDI status)'})}
   if(rk){
-   aud(b.rrAt,U.rail.name,'RR / FNR linked',b.id,`${b.rrSrc} · RR ${rk.rr} · FNR ${rk.fnr}`,'Linked');
+   aud(b.rrAt,U.ops.name,'RR / FNR linked',b.id,`${b.rrSrc} · RR ${rk.rr} · FNR ${rk.fnr}`,'Linked');
    if(sp.gap){aud(b.rrAt+5*MIN,'GSP adapter','EWB Part B update · Rail',b.id,`UPDATEPARTB ewbNo=${e.no} transMode=2 (Rail) transDocNo=${rk.rr}`,'Timeout after 3 retries · queued for manual review','GSP-504')}
    else pb(b,'Rail',rk.rr,r.o,b.rrAt+5*MIN);
    if(sp.alert){b.rrAt=b.rrAt;aud(b.rrAt+20*MIN,'GSP adapter','RR validation read-back',b.id,`GETEWB ${e.no} · check RR ${rk.rr}`,'Portal alert: RR number not found in railway records for this date','RR-ALERT')}
   }
-  if(sp.arr){b.ev.push({at:sp.arr,place:r.d,src:'Terminal EDI',text:'Arrived and grounded at destination terminal'});aud(sp.arr,U.rail.name,'Arrival recorded',b.id,'Terminal '+r.d,'Dwell clock started')}
+  if(sp.arr){b.ev.push({at:sp.arr,place:r.d,src:'Terminal EDI',text:'Arrived and grounded at destination terminal'});aud(sp.arr,U.ops.name,'Arrival recorded',b.id,'Terminal '+r.d,'Dwell clock started')}
   if(sp.s==='arrived'){for(let d=sod(sp.arr)+DAY+8*H;d<=NOW0;d+=DAY)b.ev.push({at:d,place:r.d,src:'Terminal EDI',text:'In yard (daily EDI status)'})}
   if(sp.go){
    b.t2={no:truckNo(r.ds),drv:pick(DRIVERS),mob:mob()};
-   aud(sp.go-40*MIN,U.desk.name,'Last-mile truck added',b.id,`Truck ${b.t2.no}`,`LR ${b.lr.no} revised to v1.1`);
+   aud(sp.go-40*MIN,U.ops.name,'Last-mile truck added',b.id,`Truck ${b.t2.no}`,`LR ${b.lr.no} revised to v1.1`);
    b.lr.revs.push({v:'1.1',at:sp.go-40*MIN,note:'Last-mile truck added'});
    pb(b,'Road',b.t2.no,r.d,sp.go-30*MIN);
    b.ev.push({at:sp.go,place:r.d,src:'Terminal EDI',text:`Gate-out on truck ${b.t2.no}`});
    if(!sp.quiet&&!sp.del&&sp.go+3*H<=NOW0)b.ev.push({at:sp.go+3*H,place:'On route to '+r.dc,src:'Ops',text:'Driver update: on schedule'});
   }
-  if(sp.del){b.del={at:sp.del,recv:'Store in-charge',pod:'POD-'+dig(5)+'.pdf'};b.ev.push({at:sp.del,place:r.dc,src:'Ops',text:'Delivered, POD received'});aud(sp.del,U.desk.name,'Delivered · POD captured',b.id,'POD uploaded','LR and EWB closed')}
+  if(sp.del){b.del={at:sp.del,recv:'Store in-charge',pod:'POD-'+dig(5)+'.pdf'};b.ev.push({at:sp.del,place:r.dc,src:'Ops',text:'Delivered, POD received'});aud(sp.del,U.ops.name,'Delivered · POD captured',b.id,'POD uploaded','LR and EWB closed')}
   // extensions
   if(sp.hero){
    const x1={at:T(2026,12,2,21,40),from:'Ajmer (on rail)',km:760,old:T(2026,12,2,23,59),newExp:T(2026,12,6,23,59),by:'Auto-extend engine',reason:'Transshipment',ref:'EXT'+dig(8)};
@@ -377,8 +377,8 @@ function seedState(){
   st.bookings.push(b);
  });
  // one blocked attempt
- st.blocked.push({at:T(2026,12,16,11,5),ewb:'612225027730',consignor:'Navkar Granite',tr:'Shree Roadlines (24AAKFS2231Q1Z8)',by:USERS.desk.name});
- aud(T(2026,12,16,11,5),USERS.desk.name,'Booking blocked',null,'EWB 6122 2502 7730 fetched','Relink is not the assigned transporter (Shree Roadlines). Booking not allowed.','NOT-ASSIGNED');
+ st.blocked.push({at:T(2026,12,16,11,5),ewb:'612225027730',consignor:'Navkar Granite',tr:'Shree Roadlines (24AAKFS2231Q1Z8)',by:USERS.ops.name});
+ aud(T(2026,12,16,11,5),USERS.ops.name,'Booking blocked',null,'EWB 6122 2502 7730 fetched','Relink is not the assigned transporter (Shree Roadlines). Booking not allowed.','NOT-ASSIGNED');
  aud(T(2026,12,15,21,0),'Snapshot engine','Daily location snapshot',null,'Snapshot for all open containers','Committed for 23 containers · 0 blanks');
  st.bookings.sort((a,b)=>b.created-a.created);
  return st;
@@ -422,7 +422,7 @@ function expB(b){
  return null}
 const lastB=b=>b.ewb.partB[b.ewb.partB.length-1];
 const dwellStart=b=>b.stage==='terminal'?b.gi:b.stage==='arrived'?b.arr:null;
-const ETY={partb:{t:'Part B not updated',o:'Control tower',c:'r',fix:'File Part B'},extfail:{t:'Auto-extension failed',o:'Control tower',c:'r',fix:'Retry extension'},dwell:{t:'Over free time',o:'Terminal desk',c:'a',fix:'Acknowledge'}};
+const ETY={partb:{t:'Part B not updated',c:'r',fix:'File Part B'},extfail:{t:'Auto-extension failed',c:'r',fix:'Retry extension'},dwell:{t:'Over free time',c:'a',fix:'Acknowledge'}};
 const ORDER=Object.keys(ETY);
 const failNow=b=>!!(b.ewb.fail&&b.ewb.fail.exp===b.ewb.exp);
 function excOf(b){
@@ -481,19 +481,19 @@ const closeModal=()=>{$('#modal').innerHTML='';modalOk=null};
 const fv=(f,n)=>(f.elements[n]?f.elements[n].value:'').trim();
 
 /* ---------- page state ---------- */
-let q='',stF='all',tab='ewb',exF='all',showRes=false,sel=new Set(),nb={st:'idle'},rl={st:'idle'},rkOpen=null,rtF='all',rtq='',lrRev=null,lmode='pw',otpSent=false,aq='';
+let q='',stF='all',tab='ewb',exF='all',showRes=false,sel=new Set(),nb={st:'idle'},rl={st:'idle'},rkOpen=null,rtF='all',rtq='',lrRev=null,lmode='pw',otpSent=false;
 
 /* ---------- pages ---------- */
 function shell(cur,body){
  const ex=allExc().length,u=USERS[S.user];
- const nav=[['tower','Control tower','tower'],['bookings','Bookings','book'],['new','New booking','plus'],['rail','Rail tracker','rail'],['exceptions','Exceptions','alert',ex],['extend','Auto-extend','clock'],['audit','Audit log','audit'],['settings','Settings','gear']];
+ const nav=[['tower','Control tower','tower'],['bookings','Bookings','book'],['new','New booking','plus'],['rail','Rail tracker','rail'],['exceptions','Exceptions','alert',ex],['extend','Auto-extend','clock'],['settings','Settings','gear']];
  return `<div class="shell"><aside class="side"><div class="tenant"><div class="mark">RL</div><div><b>Relink Logistics</b><small>GSTIN ${RELINK.gstin}</small></div></div>
  <nav class="nav" aria-label="Main">${nav.map(([h,t,i,c])=>`<a href="#${h}" class="${cur===h?'on':''}">${ic(i)}<span>${t}</span>${c?`<span class="n">${c}</span>`:''}</a>`).join('')}</nav>
  <div class="pw"><span>Powered by <b>FreightFlow</b></span><span>Prototype · sample data</span><button class="sec sm" data-a="reset">Reset demo</button></div></aside>
  <div class="main"><header class="top"><form class="srch" data-f="search" role="search">${ic('search',16)}<input id="gq" aria-label="Search" placeholder="Search container, EWB, LR, RR, FNR, truck…" value="${esc(q)}"></form>
  <div class="clock" title="Demo clock, IST">${ic('clock',14)}<span class="num">${wd(S.now)} ${fdt(S.now)} IST</span><button class="sec" data-a="adv" data-h="1">+1h</button><button class="sec" data-a="adv" data-h="8">+8h</button></div>
  <div class="who"><div class="av">${u.name.split(' ').map(x=>x[0]).join('')}</div><div class="tiny"><span class="strong">${esc(u.name)}</span><br>${esc(u.role)}</div>
- <select id="role" aria-label="Switch role">${Object.entries(USERS).map(([k,v])=>`<option value="${k}" ${k===S.user?'selected':''}>View as ${v.role}</option>`).join('')}</select><button class="sec sm" data-a="logout">Sign out</button></div></header>
+ <button class="sec sm" data-a="logout">Sign out</button></div></header>
  <main class="page">${body}</main></div></div>`;
 }
 
@@ -515,9 +515,8 @@ function pLogin(){
  <form data-f="login" class="card pad" style="display:grid;gap:14px">
  ${lmode==='pw'?`<label>Username<input name="u" value="neha.kulkarni" autocomplete="username"></label><label>Password<input name="p" type="password" value="demo-pass" autocomplete="current-password"></label><a href="#login" data-a="forgot" class="tiny" style="color:var(--accInk)">Forgot password?</a>`
  :`<label>Mobile number<input name="m" inputmode="numeric" value="98200 12345"></label>${otpSent?`<label>OTP sent by SMS<input name="o" inputmode="numeric" placeholder="6-digit OTP" value="482916"></label><p class="tiny">Demo OTP 482916 · resend in 0:28 · also available on WhatsApp</p>`:`<button type="button" class="sec" data-a="sendotp">Send OTP</button>`}`}
- <label>Sign in as (demo)<select name="role">${Object.entries(USERS).map(([k,v])=>`<option value="${k}">${v.role} · ${v.name}</option>`).join('')}</select></label>
  <button type="submit" ${lmode==='otp'&&!otpSent?'disabled':''}>Sign in</button></form>
- <p class="tiny">Both sign-in methods can be switched off by the tenant admin.</p></div></section></div>`;
+ <p class="tiny">Both sign-in methods can be switched off in Settings.</p></div></section></div>`;
 }
 
 const SCOL={road1:'#CED6AC',terminal:'#9DAA6C',rail:'#55632F',arrived:'#7A8849',road2:'#B4BF8B'};
@@ -544,7 +543,7 @@ function pTower(){
 function excRow(x,compact){
  const t=ETY[x.ty],b=x.b,r=S.res[x.key];
  return `<div class="row">${compact?'':`<input type="checkbox" data-sel="${esc(x.key)}" ${sel.has(x.key)?'checked':''} ${r?'disabled':''} aria-label="Select">`}
- ${bd(t.c,t.t)}<a href="#b-${b.id}" class="strong num">${fc(b.cont.no)}</a><span class="tiny fill ell" title="${esc(x.d)}">${esc(x.d)}${compact?'':' · '+dur(S.now-x.since)+' · '+t.o}</span>
+ ${bd(t.c,t.t)}<a href="#b-${b.id}" class="strong num">${fc(b.cont.no)}</a><span class="tiny fill ell" title="${esc(x.d)}">${esc(x.d)}${compact?'':' · '+dur(S.now-x.since)}</span>
  ${r?`<span class="tiny">Resolved by ${esc(r.by)}</span>`:`<button class="sec sm" data-a="fix" data-k="${esc(x.key)}">${t.fix}</button>`}</div>`;
 }
 function extStatus(b){
@@ -690,13 +689,6 @@ function pExtend(){
  <td>${extStatus(b)}${failNow(b)?` <button class="sec sm" data-a="retry" data-id="${b.id}">Retry</button>`:''}</td></tr>`}).join('')}</tbody></table></section>
  <section class="card"><div class="ch"><h2>Extension log</h2></div><div class="scroll"><table><thead><tr><th>Filed</th><th>Container</th><th>From place</th><th>Remaining</th><th>New validity</th><th>Filed by</th></tr></thead><tbody>${log.map(x=>`<tr><td class="num">${fdt(x.at)}</td><td><a href="#b-${x.b.id}" class="num">${fc(x.b.cont.no)}</a></td><td>${esc(x.from)}</td><td class="num">${x.km} km</td><td class="num">${fdt(x.newExp)}</td><td>${esc(x.by)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
-function pAudit(){
- const n=aq.toLowerCase();
- const A=S.audit.filter(a=>a.at<=S.now).filter(a=>!n||[a.act,a.user,a.ref,a.req,a.res,a.code].join(' ').toLowerCase().includes(n)).sort((a,b)=>b.at-a.at).slice(0,200);
- return `<div class="ph"><div><h1>Audit log</h1><p class="sub">Append-only. Every portal call and ops action, with request, response, error code, user and time.</p></div></div>
- <div style="max-width:420px"><input id="aq" aria-label="Filter audit log" placeholder="Filter by action, user, booking, code…" value="${esc(aq)}"></div>
- <section class="card scroll">${auditTable(A)}</section>`;
-}
 
 function pSettings(){
  const s=S.set;
@@ -746,7 +738,7 @@ function render(){
   let cur=h||USERS[S.user].home;
   let body;
   if(cur.startsWith('b-')){body=pDetail(cur.slice(2));cur='bookings'}
-  else body=({tower:pTower,bookings:pBookings,new:pNew,rail:pRail,exceptions:pExceptions,extend:pExtend,audit:pAudit,settings:pSettings}[cur]||pTower)();
+  else body=({tower:pTower,bookings:pBookings,new:pNew,rail:pRail,exceptions:pExceptions,extend:pExtend,settings:pSettings}[cur]||pTower)();
   html=shell(cur,body);
  }
  $('#app').innerHTML=html;
@@ -817,17 +809,16 @@ function linkOne(b,rr,fnr,src){
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=A[el.dataset.a];if(!f)return;if(el.tagName==='INPUT')return;if(el.tagName==='A'&&!['flt','clearq','forgot'].includes(el.dataset.a))e.preventDefault();f(el.dataset,el,e)});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='role'){S.user=t.value;save();go(USERS[S.user].home);return}
  if(t.dataset.sel){t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);render();return}
  if(t.dataset.a==='selall'){const L=allExc(showRes).filter(x=>(exF==='all'||x.ty===exF)&&!S.res[x.key]);if(t.checked)L.forEach(x=>sel.add(x.key));else sel.clear();render();return}
  if(t.dataset.a==='showres'){showRes=t.checked;render();return}
 });
-document.addEventListener('input',e=>{const id=e.target.id;if(id==='aq'||id==='rtq'){if(id==='aq')aq=e.target.value;else rtq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#'+id);n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='rtq'){rtq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#'+id);n.focus();n.setSelectionRange(pos,pos)}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='mform'){const r=modalOk&&modalOk(f);if(typeof r==='string')$('#merr').textContent=r;return}
  const k=f.dataset.f;
  if(k==='search'){q=$('#gq').value.trim();stF='all';go('bookings');return}
- if(k==='login'){if(lmode==='otp'&&fv(f,'o')!=='482916'){toast('Wrong OTP. Use 482916 for the demo.');return}S.user=fv(f,'role');save();go(USERS[S.user].home);return}
+ if(k==='login'){if(lmode==='otp'&&fv(f,'o')!=='482916'){toast('Wrong OTP. Use 482916 for the demo.');return}S.user='ops';save();go('tower');return}
  if(k==='fetch'){const n=fv(f,'ewb').replace(/\s/g,'');nb={ewb:fe(n.padEnd(12,' ')).trim(),st:'idle'};
   if(!/^\d{12}$/.test(n)){nb.err='An e-Way Bill number has 12 digits.';render();return}
   const used=S.bookings.find(b=>b.ewb.no===n);if(used){nb.err=`This EWB is already linked to ${fc(used.cont.no)} (${used.id}).`;render();return}
