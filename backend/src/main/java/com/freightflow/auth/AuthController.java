@@ -1,5 +1,6 @@
 package com.freightflow.auth;
 
+import com.freightflow.common.AppClock;
 import com.freightflow.common.Current;
 import com.freightflow.tenancy.TenantService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,8 +21,10 @@ public class AuthController {
     private final AuthService auth;
     private final TenantService tenants;
     private final SecurityContextRepository repo;
+    private final AppClock clock;
 
-    public AuthController(AuthService auth, TenantService tenants, SecurityContextRepository repo) {
+    public AuthController(AuthService auth, TenantService tenants, SecurityContextRepository repo, AppClock clock) {
+        this.clock = clock;
         this.auth = auth;
         this.tenants = tenants;
         this.repo = repo;
@@ -69,7 +72,8 @@ public class AuthController {
         Current.Principal p = Current.principal();
         TenantService.Tenant t = tenants.tenant(p.tenantId());
         return Map.of("user", Map.of("name", p.fullName(), "username", p.username(), "role", roleLabel(t)),
-                "tenant", Map.of("name", t.name(), "gstin", t.gstin(), "code", t.code()));
+                "tenant", Map.of("name", t.name(), "gstin", t.gstin(), "code", t.code()),
+                "now", clock.instant());
     }
 
     /** Single persona for now (AUTH-007): "<Tenant short name> Operations". */

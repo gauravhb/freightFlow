@@ -65,9 +65,9 @@ public class ExceptionService {
                 case rail, arrived -> b.railLinkedAt();
                 default -> b.gateOutAt();
             };
-            String shows = last == null ? "no conveyance" : last.mode() + " · " + last.ref();
+            String shows = last == null ? "no conveyance" : mode(last.mode()) + " · " + last.ref();
             out.add(exc("PARTB", "partb|" + b.id() + "|" + x.ref(), b,
-                    "EWB shows " + shows + ", container is on " + x.mode() + " · " + x.ref(), since));
+                    "EWB shows " + shows + ", container is on " + mode(x.mode()) + " · " + x.ref(), since));
         }
 
         ExtensionService.Failure f = extensions.failure(e.id(), e.expiresAt());
@@ -84,6 +84,9 @@ public class ExceptionService {
         }
         return out;
     }
+
+    /** ROAD → Road, as the UI writes it. */
+    static String mode(String m) { return m.charAt(0) + m.substring(1).toLowerCase(java.util.Locale.ROOT); }
 
     private static Exc exc(String type, String key, Booking b, String detail, Instant since) {
         return new Exc(key, type, TITLE.get(type), TONE.get(type), ACTION.get(type), b.id(), b.bookingNo(),

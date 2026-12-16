@@ -9,7 +9,7 @@ and are scoped to the session's tenant. Errors: `application/problem+json` with 
 | POST | `/auth/login` | AUTH |
 | POST | `/auth/otp/send`, `/auth/otp/verify` | AUTH |
 | POST | `/auth/logout` | AUTH |
-| GET | `/me` | AUTH |
+| GET | `/me` → `{user, tenant, now}`; `now` is the server's business clock, so screens agree with it (and with the test clock) | AUTH |
 | GET | `/bookings?q=&stage=` | BKG |
 | POST | `/ewb/fetch` `{ewbNo}` | EWB, BKG |
 | POST | `/bookings` | BKG |

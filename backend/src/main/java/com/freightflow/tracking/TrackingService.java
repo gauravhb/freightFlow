@@ -99,6 +99,8 @@ public class TrackingService {
     /** Strip identifiers the public must not see (FNR, RR, truck/driver details). */
     static String publicText(LocationService.Event ev) {
         String note = ev.note() == null ? "" : ev.note();
+        if ("RAIL".equals(ev.source()))
+            return note.startsWith("RR issued") ? "Loaded on train" : note.replaceAll(" · FNR \\d+", "");
         if ("OPS".equals(ev.source()) && !note.startsWith("RR ") && !note.startsWith("Truck ") && !note.startsWith("Delivered"))
             return "Location update"; // free-text ops notes are never published
         if (note.startsWith("RR ")) return "Booked on train";

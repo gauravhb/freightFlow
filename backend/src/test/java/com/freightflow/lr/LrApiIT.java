@@ -75,7 +75,7 @@ class LrApiIT extends ApiIT {
             assertThat(doc.getPage(0).getMediaBox().getWidth()).isBetween(594f, 596f); // A4
             String text = new PDFTextStripper().getText(doc);
             assertThat(text).contains("RLM/26-27/MMB/000001").contains("HR 55 AB 1234").contains("Leg 2")
-                    .contains("To be added").contains("₹").contains("Powered by FreightFlow");
+                    .contains("To be assigned").contains("₹").contains("Powered by FreightFlow");
             assertThat(text).doesNotContain("282000012").doesNotContain("26121130851").doesNotContain("FNR");
         }
     }

@@ -28,7 +28,7 @@ public class LrPdf {
         Map<String, Object> inv = (Map<String, Object>) c.get("invoice");
         Map<String, Object> fr = (Map<String, Object>) c.get("freight");
         String weightT = String.format("%.1f t", ((Number) co.get("weightKg")).intValue() / 1000.0);
-        String lmTruck = lm.get("vehicle") == null ? "To be added (new revision)" : e(lm.get("vehicle"));
+        String lmTruck = lm.get("vehicle") == null ? "To be assigned" : e(lm.get("vehicle"));
         String lmDriver = lm.get("vehicle") == null ? "" : e(lm.get("driver")) + " · " + e(lm.get("mobile"));
 
         String html = """

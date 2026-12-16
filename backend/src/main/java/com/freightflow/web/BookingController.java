@@ -66,7 +66,7 @@ public class BookingController {
     // ---------- list (BKG-011, BKG-012) ----------
 
     public record Row(long id, String bookingNo, String containerNo, String containerSize, String invoiceNo, String ewbNo,
-                      String lrNo, String rrNo, String fnr, String originTerminal, String destTerminal, String originCity,
+                      String lrNo, String lrVersion, String rrNo, String fnr, String originTerminal, String destTerminal, String originCity,
                       String destCity, String consignor, String consignee, String stage, String stageLabel,
                       Instant ewbExpiresAt, boolean open, Instant createdAt) {}
 
@@ -75,7 +75,7 @@ public class BookingController {
         long t = Current.tenantId();
         String needle = q == null ? "" : "%" + q.trim().replaceAll("\\s+", "").toLowerCase() + "%";
         return db.sql("""
-                select b.*, l.lr_no, r.rr_no, r.fnr, e.expires_at
+                select b.*, l.lr_no, l.current_version, r.rr_no, r.fnr, e.expires_at
                 from booking b join lr l on l.booking_id = b.id join ewb e on e.booking_id = b.id
                 left join rake r on r.id = b.rake_id
                 where b.tenant_id = :t
@@ -88,7 +88,7 @@ public class BookingController {
                     var st = com.freightflow.booking.Stage.valueOf(rs.getString("stage"));
                     return new Row(rs.getLong("id"), rs.getString("booking_no"), rs.getString("container_no"),
                             rs.getString("container_size"), rs.getString("invoice_no"), rs.getString("ewb_no"),
-                            rs.getString("lr_no"), rs.getString("rr_no"), rs.getString("fnr"),
+                            rs.getString("lr_no"), rs.getString("current_version"), rs.getString("rr_no"), rs.getString("fnr"),
                             rs.getString("origin_terminal"), rs.getString("dest_terminal"), rs.getString("consignor_city"),
                             rs.getString("consignee_city"), rs.getString("consignor_name"), rs.getString("consignee_name"),
                             st.name(), st.label(), Db.instant(rs, "expires_at"), st.isOpen(), Db.instant(rs, "created_at"));

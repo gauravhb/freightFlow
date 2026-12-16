@@ -1,0 +1,12 @@
+{
+  "name": "freightflow-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --trace off",
+    "stack": "bash ./run-stack.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
+  }
+}

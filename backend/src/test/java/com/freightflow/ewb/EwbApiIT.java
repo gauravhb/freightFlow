@@ -76,7 +76,7 @@ class EwbApiIT extends ApiIT {
         var exc = a.get("/api/v1/exceptions").body();
         assertThat(exc.size()).isEqualTo(1);
         assertThat(exc.get(0).path("type").asText()).isEqualTo("PARTB");
-        assertThat(exc.get(0).path("detail").asText()).contains("EWB shows ROAD · HR 55 AB 1234").contains("RAIL · 282000012");
+        assertThat(exc.get(0).path("detail").asText()).contains("EWB shows Road · HR 55 AB 1234").contains("Rail · 282000012");
 
         Api.Res fix = a.post("/api/v1/bookings/" + id + "/ewb/partb", Map.of());
         assertThat(fix.status()).isEqualTo(200);
