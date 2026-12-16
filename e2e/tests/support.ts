@@ -58,8 +58,8 @@ export const fmtContainer = (c: string) => `${c.slice(0, 4)} ${c.slice(4, 10)} $
 
 export interface Made { id: number; container: string; ewb: string; lrNo: string; trackingUrl: string; token: string }
 
-export async function book(page: Page, o: Partial<{ origin: string; dest: string; vehicle: string }> = {}): Promise<Made> {
-  const ewb = ewbNo();
+export async function book(page: Page, o: Partial<{ origin: string; dest: string; vehicle: string; ewb: string }> = {}): Promise<Made> {
+  const ewb = o.ewb ?? ewbNo();
   const container = containerNo();
   const r = await page.request.post('/api/v1/bookings', {
     data: {
@@ -98,3 +98,6 @@ export async function bookOnRail(page: Page) {
   await put(page, `/api/v1/bookings/${b.id}/rail`, { rrNo: r, fnr: f });
   return { ...b, rr: r, fnr: f };
 }
+
+/** Mock EWB numbers on the 400 km route (2 days' validity): created on 14 Dec, they expire 16 Dec 23:59 IST. */
+export const TWO_DAY_EWBS = ['612299000008', '612299000013', '612299000022', '612299000027'];

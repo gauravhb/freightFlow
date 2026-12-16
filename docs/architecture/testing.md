@@ -36,10 +36,20 @@ Alternative if Docker-in-tests is not available: a Docker Compose test stack
 - Time-based journeys call `POST /api/test/clock` to move time and `/api/test/jobs/...` to run a job.
 - Each test starts from `POST /api/test/reset` (known seed).
 - Screenshots and traces only on failure.
-- Run: `cd e2e && npx playwright test` (script starts the stack).
+- Run: `cd e2e && ./run-stack.sh` (PostgreSQL 16 in Docker + the jar with profile `e2e`), then
+  `npx playwright test --trace off`. Stop with `./run-stack.sh stop`.
+- Demo seed: `DemoSeeder` replays the prototype's 26 containers (25 Nov → 16 Dec 2026 17:40 IST)
+  through the real services, with the jobs running every 30 minutes, so seeded rows are what
+  production would have stored. It ends with 5 exceptions: 1 Part B gap, 1 failed extension,
+  3 over free time.
+- Journeys that need exact timing create their own containers through the API after a reset
+  without seed (for example EWBs that expire tonight), then act through the UI.
 
 ## Definition of done for a feature
 1. Every rule ID in the spec has at least one test that names it.
 2. All `-IT-` and `-UI-` scenarios in the spec exist as tests and pass.
 3. `mvn verify` and `npx playwright test` are green for the whole repo.
 4. The report lists test counts per layer and anything skipped.
+
+## Decision log
+- 2026-12-16: e2e stack, test endpoints and the demo seed defined as above. *(changed without prior approval — pending review)*

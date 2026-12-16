@@ -19,7 +19,7 @@ RR and location, and moves through the journey stages until delivery.
 - **BKG-008** Stage changes are driven by events: gate-in at origin (→ terminal), RR/FNR linked (→ rail), rake arrived (→ arrived), last-mile truck recorded at gate-out (→ road2), POD recorded (→ delivered).
 - **BKG-009** Recording the last-mile truck creates a new LR version and files Part B for that truck before gate-out.
 - **BKG-010** POD (received by, date/time, note) closes the booking: EWB closed for auto-extend, exceptions cleared, charges final.
-- **BKG-011** Bookings list columns: Container, Invoice, EWB, LR, RR, From → To, Stage, EWB valid until. Booking No. shown subtle.
+- **BKG-011** Bookings list columns (as in the prototype): Container (size · Booking No. subtle), Route (terminals, consignor), Stage (leg bar + text), e-Way Bill (number + validity badge), LR (road; number + version), RR / FNR (rail; or "Not linked yet"). Invoice is searchable but not a column. Stage filter pills with counts.
 - **BKG-012** Search matches container, invoice, EWB, LR, RR, FNR, consignor, consignee, truck number, Booking No.
 - **BKG-013** In the list, clicking the LR opens the booking on the LR tab; clicking the RR (when linked) opens the Rail tab; clicking elsewhere opens the EWB tab. The tab is part of the URL.
 - **BKG-014** Booking detail tabs: e-Way Bill | LR | Rail | Location history | Charges.
@@ -58,3 +58,6 @@ RR and location, and moves through the journey stages until delivery.
 ## Decision log
 - 2026-12-16: 1 container = 1 invoice = 1 EWB = 1 booking. Internal Booking No. `BKG-DDMMYY-NNNN`, kept subtle.
 - 2026-12-16: No workaround or chase workflow when the tenant is not the transporter: block.
+- 2026-12-16: BKG-011 columns aligned with the prototype list (invoice dropped as a column, EWB validity shown as a badge, LR version added). *(changed without prior approval — pending review)*
+- 2026-12-16: There is no "Record arrival" button: arrival at the destination terminal comes only from the rail feed (RAIL-007). *(changed without prior approval — pending review)*
+- 2026-12-16: The New booking screen shows the two sandbox EWB numbers ("you are transporter" / "other transporter") only while the GSP mode is Sandbox. *(changed without prior approval — pending review)*

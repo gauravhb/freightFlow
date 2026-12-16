@@ -55,3 +55,4 @@ issued once, revised as versions, and can be downloaded as PDF or printed.
 - 2026-12-16: One copy per PDF. "Consignor copy" label removed.
 - 2026-12-16: Format `RLM/26-27/MMB/NNNNNN` by default, to be confirmed with Relink.
 - 2026-12-16: LR freight shows the road legs only (as in the prototype); the all-in including rail is on the Charges tab.
+- 2026-12-16: Code aligned to LR-006: an LR without a last-mile truck now prints "To be assigned" (it printed "To be added (new revision)"). Spec unchanged. *(changed without prior approval — pending review)*

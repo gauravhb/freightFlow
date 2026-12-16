@@ -10,7 +10,7 @@ and are scoped to the session's tenant. Errors: `application/problem+json` with 
 | POST | `/auth/otp/send`, `/auth/otp/verify` | AUTH |
 | POST | `/auth/logout` | AUTH |
 | GET | `/me` → `{user, tenant, now}`; `now` is the server's business clock, so screens agree with it (and with the test clock) | AUTH |
-| GET | `/bookings?q=&stage=` | BKG |
+| GET | `/bookings?q=&stage=` (rows include `lrNo`, `lrVersion`, `rrNo`, `fnr`, `ewbExpiresAt`; `stage=open` = all not delivered) | BKG |
 | POST | `/ewb/fetch` `{ewbNo}` | EWB, BKG |
 | POST | `/bookings` | BKG |
 | GET | `/bookings/{id}` | BKG (includes ewb, lr summary, rail, charges) |
@@ -34,6 +34,14 @@ and are scoped to the session's tenant. Errors: `application/problem+json` with 
 | GET/PUT | `/settings` | SET |
 | GET | `/public/track/{token}` | TRK (no auth) |
 
-Test-only (profile `e2e`, never in production): `GET/POST /api/test/clock` (read / move the
-clock), `POST /api/test/reset` (reseed demo data), `POST /api/test/mocks` (set GSP/rail mock
-behaviour), `POST /api/test/jobs/{name}` (run a job now).
+Test-only (profile `e2e`, never in production):
+- `POST /api/test/reset {seed}`: wipe data, recreate Relink and Acme, clock to 16 Dec 2026 17:40 IST; `seed: true` also loads the demo timeline.
+- `GET /api/test/clock`, `POST /api/test/clock {at}`, `POST /api/test/clock/advance {hours, minutes, runJobs}`: with `runJobs` (default) the scheduled jobs run every 15 minutes on the way.
+- `POST /api/test/jobs/{auto-extend|part-b-retry|rail-poll|snapshot}`: run a job now.
+- `POST /api/test/gsp/fail {op, kind, times, ewbNo}`: make the next GSP calls fail (TRANSIENT or REJECT).
+- `GET /api/test/sms/last?mobile=`: last OTP sent to a mobile (mock SMS outbox).
+
+## Decision log
+- 2026-12-16: `/me` also returns `now`, the server's business clock, so screens (EWB badges, windows, exception age) agree with the server and with the test clock. *(changed without prior approval — pending review)*
+- 2026-12-16: Booking list rows carry `lrVersion` so the list can show the LR version under the LR number, as the prototype does. *(changed without prior approval — pending review)*
+- 2026-12-16: Test-only endpoints finalised as listed above (replaces the planned `/api/test/mocks`). *(changed without prior approval — pending review)*

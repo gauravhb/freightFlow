@@ -12,7 +12,7 @@ shared link, without a login.
 - **TRK-001** Every booking has an unguessable tracking token (≥ 128 bits random). Link: `/t/<token>`.
 - **TRK-002** No login. The page shows: tenant name/wordmark, LR number, headline status, journey steps (First mile, Terminal, Rail, Last mile), container number, from → to (city), expected or actual delivery date, EWB valid until, last 6 updates with time and place, "Powered by FreightFlow".
 - **TRK-003** The page never shows prices, GSTINs, invoice value, consignee contact, driver names or mobile numbers.
-- **TRK-004** On rail it shows the last seen station and time (without the FNR).
+- **TRK-004** On rail it shows the last seen station and time (without the FNR). Rail-feed updates use the station event name ("Departed", "Passed", "Arrived"); the feed's "RR issued, loading complete" is shown as "Loaded on train", and the ops RR link as "Booked on train".
 - **TRK-005** Works on a mobile screen (360 px wide) without horizontal scrolling.
 - **TRK-006** "Copy tracking link" in the LR tab copies the link.
 - **TRK-007** Unknown token → "Tracking link not found" (404), no hint whether a booking exists.
@@ -34,3 +34,4 @@ shared link, without a login.
 
 ## Decision log
 - 2026-12-16: Public page, no login, for the first release.
+- 2026-12-16: Rail-feed updates get their own public wording (TRK-004) so the same step is not shown twice as "Booked on train". *(changed without prior approval — pending review)*
