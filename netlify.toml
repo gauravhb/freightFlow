@@ -1,0 +1,11 @@
+# Netlify: publishes the static prototype (no build step).
+[build]
+  base = "prototype"
+  publish = "."
+  command = ""
+
+# Keep the demo out of search engines.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
