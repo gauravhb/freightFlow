@@ -601,7 +601,7 @@ function pDetail(id){
  <section class="card stp">${steps.map(([k,l,icn,v])=>{const j=STAGES.indexOf(k);return `<div class="st ${i>j||b.stage==='delivered'?'d':i===j?'c':''}"><div class="k">${ic(icn,14)}${l}</div><div class="v">${esc(v)}</div>${i===j&&sub[k]?`<div class="t">${esc(sub[k])}</div>`:''}</div>`}).join('')}</section>
  ${act(b)?(gap?`<div class="pbl r">${ic('alert')}<span class="grow">EWB Part B shows <b>${lb.mode} · ${esc(lb.ref)}</b>, but the container is on <b>${x.mode} · ${esc(x.ref)}</b></span><button class="red sm" data-a="fixgap" data-id="${b.id}">File Part B</button></div>`
   :`<div class="pbl g">${ic('check')}<span class="grow">EWB Part B matches the current leg: <b>${lb.mode} · ${esc(lb.ref)}</b></span></div>`):''}
- <section class="card"><div class="tabs" role="tablist">${[['ewb','e-Way Bill'],['lr','LR'],['rail','Rail'],['loc','Location history'],['ch','Charges'],['au','Audit']].map(([k,t])=>`<button role="tab" class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>
+ <section class="card"><div class="tabs" role="tablist">${[['ewb','e-Way Bill'],['lr','LR'],['rail','Rail'],['loc','Location history'],['ch','Charges']].map(([k,t])=>`<button role="tab" class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>
  ${dTab(b)}</section>`;
 }
 function dTab(b){
@@ -635,8 +635,6 @@ function dTab(b){
  if(tab==='ch'){const c=b.ch,dw=dwellStart(b),over=dw?Math.max(0,(S.now-dw)/H-S.set.free):0,gr=Math.ceil(over/24)*S.set.ground,tot=c.fm+c.rail+c.lm;
   return `<div class="pad" style="display:grid;gap:14px"><div class="g4"><div class="stat"><small>Door to door</small><b>${inr(tot)}</b></div><div class="stat"><small>Road (on LR)</small><b>${inr(c.fm+c.lm)}</b></div><div class="stat"><small>Rail</small><b>${inr(c.rail)}</b></div><div class="stat"><small>Ground rent accruing</small><b>${inr(gr)}</b></div></div>
   <div class="card scroll"><table><thead><tr><th>Leg</th><th>Amount</th><th>Share</th></tr></thead><tbody>${[['First mile (road)',c.fm],['Rail',c.rail],['Last mile (road)',c.lm]].map(([k,v])=>`<tr><td>${k}</td><td class="num">${inr(v)}</td><td><div class="wb" style="min-width:120px"><div class="w" style="left:0;width:${v/tot*100}%;background:var(--acc)"></div></div></td></tr>`).join('')}</tbody></table></div></div>`}
- const A=S.audit.filter(a=>a.ref===b.id&&a.at<=S.now).sort((a,c)=>c.at-a.at);
- return `<div class="scroll">${auditTable(A)}</div>`;
 }
 function lrDoc(b,v){
  const cur=lastRev(b),sup=v!==cur,c=b.ch,t2=v==='1.0'?null:b.t2,tok=b.id.slice(-4)+b.ewb.no.slice(-4);
@@ -654,7 +652,6 @@ function lrDoc(b,v){
  <div class="lrg" style="margin-top:26px"><div style="border-top:1px solid #999;padding-top:4px" class="tiny">Consignor's signature</div><div style="border-top:1px solid #999;padding-top:4px" class="tiny">Driver's signature</div><div style="border-top:1px solid #999;padding-top:4px" class="tiny">For ${RELINK.name}</div></div>
  <p class="tiny" style="margin-top:14px;text-align:right">Powered by FreightFlow</p></article>`;
 }
-function auditTable(A){return `<table><thead><tr><th>Time</th><th>Action</th><th>By</th><th>Request</th><th>Response</th></tr></thead><tbody>${A.map(a=>`<tr><td class="num" style="white-space:nowrap">${fdt(a.at)}</td><td class="strong">${esc(a.act)}${a.ref?`<div class="tiny"><a href="#b-${a.ref}">${a.ref}</a></div>`:''}</td><td>${esc(a.user)}</td><td class="tiny num">${esc(a.req)}</td><td class="tiny">${a.code?bd(a.code==='NOT-ASSIGNED'||a.code==='RR-ALERT'?'r':'a',a.code)+' ':''}${esc(a.res)}</td></tr>`).join('')||'<tr><td colspan="5" class="tiny">No entries.</td></tr>'}</tbody></table>`}
 
 function rtSt(b){const rk=rakeOf(b);return b.stage==='arrived'||(rk&&S.now>=rk.eta)?'arr':'run'}
 function pRail(){
