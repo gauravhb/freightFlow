@@ -16,9 +16,10 @@ read them **when the task needs them**, not all at once.
 | `docs/specs/` | **Feature specs: the source of truth for behaviour.** One file per feature. |
 | `docs/specs/_template.md` | Template for a new feature spec. |
 | `docs/architecture/` | Overview, data model, API, tech stack and hosting, testing, delivery plan. |
-| `backend/` | Java 21 + Spring Boot 3 modular monolith (not created yet). |
-| `frontend/` | React + TypeScript + Vite (not created yet). |
-| `e2e/` | Playwright user-journey tests (not created yet). |
+| `backend/` | Java 21 + Spring Boot 3 modular monolith, package `com.freightflow.<module>`; tests in `backend/src/test` (`*IT.java` = API integration tests). |
+| `frontend/` | React + TypeScript + Vite; screens in `src/features/<feature>/`. |
+| `e2e/` | Playwright user-journey tests, one file per feature (`./run-stack.sh` starts the stack). |
+| `deploy/` | Docker Compose (Caddy → app → PostgreSQL) and backup script for one VM. |
 | `prototype/` | Clickable HTML demo shown to the client. Reference for screens, wording and flows. Do not extend it as the product. |
 | `docs/screens/` | Screenshots of the prototype. |
 

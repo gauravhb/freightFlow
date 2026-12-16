@@ -8,7 +8,7 @@
 | Database | PostgreSQL 16, Flyway migrations |
 | Jobs | Spring `@Scheduled` + DB unique constraints for idempotency |
 | PDF / QR | openhtmltopdf (HTML → PDF), ZXing (QR) |
-| Frontend | React 18 + TypeScript + Vite, React Router, TanStack Query, plain CSS ported from the prototype (Beige + Olive palette) |
+| Frontend | React 19 + TypeScript + Vite, React Router, TanStack Query, plain CSS ported from the prototype (Beige + Olive palette) |
 | Tests | JUnit 5, AssertJ, Spring Boot Test, Testcontainers (PostgreSQL), Playwright |
 
 ## Packaging
@@ -25,5 +25,16 @@ the API** on one origin (no CORS). A Dockerfile builds frontend and backend in s
 - One shared address for now (no tenant subdomains).
 
 ## Configuration (environment variables)
-`DB_URL`, `DB_USER`, `DB_PASSWORD`, `FF_SECRET_KEY` (credential encryption),
-`FF_ADAPTERS_GSP=mock`, `FF_ADAPTERS_RAIL=mock`, `FF_ADAPTERS_SMS=mock|log`, `SPRING_PROFILES_ACTIVE`.
+`DB_URL`, `DB_USER`, `DB_PASSWORD`, `FF_SECRET_KEY` (credential encryption), `FF_PUBLIC_BASE_URL`
+(tracking links and LR QR codes), `FF_BOOTSTRAP_PASSWORD` (first user, first start only),
+`FF_JOBS_ENABLED` (scheduled jobs, default on), `COOKIE_SECURE` (true behind HTTPS),
+`SPRING_PROFILES_ACTIVE` (`e2e` only for tests). The GSP, rail and SMS adapters are mocks only for
+now; adapter switches will be added with the first real provider.
+
+## Deployment files
+`Dockerfile` (node → maven → JRE, runs as a non-root user), `deploy/docker-compose.yml`,
+`deploy/Caddyfile`, `deploy/.env.example`, `deploy/backup.sh`.
+
+## Decision log
+- 2026-12-16: React 19 (current release) instead of React 18. *(changed without prior approval — pending review)*
+- 2026-12-16: Adapter switches `FF_ADAPTERS_*` not added yet: mocks are the only adapters until a provider is chosen. *(changed without prior approval — pending review)*

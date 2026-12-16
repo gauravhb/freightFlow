@@ -1,0 +1,48 @@
+# Production on one small VM: Caddy (HTTPS) → app (jar) → PostgreSQL 16.
+# Usage: cp .env.example .env && edit it, then: docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: freightflow
+      POSTGRES_USER: freightflow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freightflow"]
+      interval: 10s
+      retries: 6
+
+  app:
+    build: { context: .., dockerfile: Dockerfile }
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/freightflow
+      DB_USER: freightflow
+      DB_PASSWORD: ${DB_PASSWORD}
+      FF_SECRET_KEY: ${FF_SECRET_KEY:?set FF_SECRET_KEY in .env}
+      FF_PUBLIC_BASE_URL: https://${FF_DOMAIN:?set FF_DOMAIN in .env}
+      FF_BOOTSTRAP_PASSWORD: ${FF_BOOTSTRAP_PASSWORD:?set FF_BOOTSTRAP_PASSWORD in .env}
+      COOKIE_SECURE: "true"
+      JAVA_OPTS: -XX:MaxRAMPercentage=60
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      FF_DOMAIN: ${FF_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,8 @@
+**/node_modules
+backend/target
+backend/src/main/resources/static
+frontend/dist
+e2e
+prototype
+docs
+.git
