@@ -1,0 +1,37 @@
+# Settings
+
+**Status:** agreed (prototype)
+**Rule prefix:** `SET`
+**Related:** `auth.md`, `lr.md`, `charges.md`, `exceptions.md`, `ewb.md`
+
+## Purpose
+Tenant-level configuration that the other features read.
+
+## Rules
+- **SET-001** Numbering: Booking No. format (shown, fixed `BKG-DDMMYY-NNNN`), LR number format (prefix, service line), with live example.
+- **SET-002** LR terms and conditions text (max 2,000 characters), printed on new LR versions only.
+- **SET-003** Operations: terminal free time in hours (1–720, default 48), ground rent per day (₹, default 1,500), customer daily digest time, alert recipients (emails).
+- **SET-004** Sign-in: switches for Username/password and Mobile OTP; at least one must stay on.
+- **SET-005** e-Way Bill filing: GSP provider name, mode (Sandbox/Live), tenant GSTIN (read-only), credentials status (supplied / not supplied). Credentials are write-only.
+- **SET-006** Auto-extend default for new bookings (on by default).
+- **SET-007** Saving records an audit entry with changed fields (not secret values).
+- **SET-008** Changes apply going forward; existing LR versions are not changed.
+
+## Data and APIs touched
+- Table: `tenant_settings`, `tenant_secret` (encrypted). API: `GET /settings`, `PUT /settings`, `PUT /settings/gsp-credentials`.
+
+## Out of scope (for now)
+- Logo upload and colours, terminal master editing, user management screens.
+
+## Test scenarios
+### API integration
+- **SET-IT-01** Update free time to 24 → dwell exception appears for a container at 30 h.
+- **SET-IT-02** Turning off both sign-in methods → 422.
+- **SET-IT-03** GET settings never returns credentials.
+
+### UI journeys
+- **SET-UI-01** *Tightening free time*: Neha opens Settings → sets free time 24 h → saves → Exceptions shows a new Over free time item for a container at the terminal for 30 h.
+- **SET-UI-02** *New terms*: Neha edits terms → saves → records last-mile truck on a booking → LR v1.1 shows the new terms; v1.0 keeps the old.
+
+## Decision log
+- 2026-12-16: Both sign-in methods can be switched off per tenant; one must remain.
