@@ -30,11 +30,18 @@ public abstract class ApiIT {
     @Autowired protected JdbcClient db;
     @Autowired protected AppClock clock;
     @Autowired protected ResetService reset;
+    @Autowired protected com.freightflow.ewb.MockGspClient gsp;
+    @Autowired protected com.freightflow.rail.MockRailStatusClient railFeed;
+    @Autowired protected com.freightflow.web.PublicController publicController;
+    private final java.util.concurrent.atomic.AtomicLong seq = new java.util.concurrent.atomic.AtomicLong(1);
 
     @BeforeEach
     void cleanState() {
         reset.resetToBaseTenants();
         clock.setFixed(T0);
+        gsp.reset();
+        railFeed.reset();
+        publicController.resetLimits();
         afterReset();
     }
 
@@ -47,6 +54,59 @@ public abstract class ApiIT {
 
     /** User of the second tenant ("acme"), for isolation tests. */
     protected Api ravi() { return new Api(port).login("ravi", PW); }
+
+    /** A fresh 12-digit EWB number that the mock GSP assigns to the tenant. */
+    protected String ewbNo() { return String.format("6122%08d", 50000000 + seq.getAndIncrement()); }
+
+    /** A fresh valid ISO 6346 container number. */
+    protected String containerNo() {
+        return com.freightflow.booking.ContainerNo.withCheckDigit(String.format("TGHU%06d", 100000 + seq.getAndIncrement()));
+    }
+
+    protected java.util.Map<String, Object> bookingBody(String ewb, String container) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("ewbNo", ewb);
+        m.put("containerNo", container);
+        m.put("containerSize", "40");
+        m.put("sealNo", "RL4455667");
+        m.put("grossWeightTonnes", 18.5);
+        m.put("originTerminal", "DLIB");
+        m.put("destTerminal", "MLGC");
+        m.put("paymentMode", "PAID");
+        m.put("freightFirstMile", 6700);
+        m.put("freightRail", 23800);
+        m.put("freightLastMile", 6800);
+        m.put("vehicle", "HR55AB1234");
+        m.put("driver", "Ramesh Yadav");
+        m.put("driverMobile", "9876543210");
+        return m;
+    }
+
+    /** Creates a booking through the API and returns its id. */
+    protected long book(Api a) {
+        Api.Res r = a.post("/api/v1/bookings", bookingBody(ewbNo(), containerNo()));
+        if (r.status() != 201) throw new IllegalStateException("booking failed: " + r.status() + " " + r.body());
+        return r.at("/booking/id").asLong();
+    }
+
+    /** Booking at the origin terminal (gate-in done). */
+    protected long bookAtTerminal(Api a) {
+        long id = book(a);
+        expectOk(a.post("/api/v1/bookings/" + id + "/gate-in", java.util.Map.of()));
+        return id;
+    }
+
+    /** Booking on rail with the given RR/FNR. */
+    protected long bookOnRail(Api a, String rr, String fnr) {
+        long id = bookAtTerminal(a);
+        expectOk(a.put("/api/v1/bookings/" + id + "/rail", java.util.Map.of("rrNo", rr, "fnr", fnr)));
+        return id;
+    }
+
+    protected static Api.Res expectOk(Api.Res r) {
+        if (r.status() >= 300) throw new IllegalStateException("expected success: " + r.status() + " " + r.body());
+        return r;
+    }
 
     protected int count(String sql, Object... params) {
         return db.sql(sql).params(params).query(Integer.class).single();

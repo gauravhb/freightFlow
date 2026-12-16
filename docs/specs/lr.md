@@ -14,7 +14,7 @@ issued once, revised as versions, and can be downloaded as PDF or printed.
 - **LR-003** LR v1.0 is issued when the booking is created.
 - **LR-004** An issued version is never edited. A change (last-mile truck, seal, charges, remarks) creates the next version: v1.1, v1.2… The LR number never changes.
 - **LR-005** Older versions stay viewable and are stamped **SUPERSEDED**.
-- **LR-006** LR content: tenant header (name, GSTIN, address, contact), LR number, version, date, consignor and consignee, from/to, container no., size, seal, weight, invoice no. and value, goods, EWB number and validity at issue, first-mile truck/driver, last-mile truck/driver (or "to be assigned"), freight all-in plus optional leg split, payment mode, terms, signature blocks, QR code.
+- **LR-006** LR content: tenant header (name, GSTIN, address, contact), LR number, version, date, consignor and consignee, from/to, container no., size, seal, weight, invoice no. and value, goods, EWB number and validity at issue, first-mile truck/driver, last-mile truck/driver (or "to be assigned"), packages, goods, actual/charged weight, **road freight only** (first mile + last mile, with the Leg 1 / Leg 2 split; no rail freight), declared value, insurance "At owner's risk", remarks, payment mode, terms, signature blocks, QR code with the tracking link, "Powered by FreightFlow".
 - **LR-007** The QR encodes the public tracking link of the booking (`public-tracking.md`).
 - **LR-008** **Download PDF** produces one A4 page, one copy, file name = LR number with `/` → `-`, plus `-vX` for a superseded version.
 - **LR-009** **Print** prints only the LR document, A4, 10 mm margins.
@@ -54,3 +54,4 @@ issued once, revised as versions, and can be downloaded as PDF or printed.
 - 2026-12-16: LR covers only the two truck legs; no rail info on the LR.
 - 2026-12-16: One copy per PDF. "Consignor copy" label removed.
 - 2026-12-16: Format `RLM/26-27/MMB/NNNNNN` by default, to be confirmed with Relink.
+- 2026-12-16: LR freight shows the road legs only (as in the prototype); the all-in including rail is on the Charges tab.

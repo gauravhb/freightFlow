@@ -9,7 +9,7 @@ Show what a booking earns: all-in freight with a leg split, plus ground rent onc
 
 ## Rules
 - **CHG-001** Freight is entered per leg (first mile, rail, last mile); all-in = sum. Amounts in INR, stored as integer paise.
-- **CHG-002** The LR shows the all-in amount and the leg split (`LR-006`).
+- **CHG-002** The LR shows road freight only (first mile + last mile, `LR-006`). The Charges tab shows all three legs and the all-in door-to-door amount.
 - **CHG-003** Ground rent accrues per started day of terminal dwell beyond free time, at the tenant's daily rate, separately for origin and destination terminal.
 - **CHG-004** The Charges tab lists freight legs, all-in, ground rent lines (terminal, hours over, days, amount), and total.
 - **CHG-005** Changing freight after issue creates a new LR version (`LR-004`).
