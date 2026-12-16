@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreightFlow prototype</title>
+<meta name="claude:search" content="A clickable prototype of FreightFlow, a web app for road-rail-road container operators in India. Users book containers against an e-Way Bill, issue lorry receipts, link railway receipts and FNRs from an eT-RR upload, watch e-Way Bill validity with automatic extensions, and work an exceptions inbox. Beige and olive control-tower dashboard with tables, a journey timeline, a printable LR and a public tracking page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F5F2EA;--card:#FFFEFB;--ink:#45463C;--head:#22241C;--mute:#7D7C6E;--line:#E5E0D2;--soft:#ECEEDF;--acc:#55632F;--accH:#46521F;--accInk:#4D5A2C;--hov:#F3F0E7}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--accInk);text-decoration:none}
+h1{font-size:28px;line-height:1.15;margin:0;color:var(--head);letter-spacing:-.01em}
+h2{font-size:16px;margin:0;color:var(--head)}
+h3{font-size:14px;margin:0;color:var(--head)}
+p{margin:0}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.num{font-variant-numeric:tabular-nums}
+td .num,td.num,.nw{white-space:nowrap}
+.tiny{font-size:12.5px;color:var(--mute)}
+.strong{color:var(--head);font-weight:600}
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.side{background:var(--card);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px}
+.tenant{display:flex;gap:10px;align-items:center;padding:0 6px}
+.mark{width:36px;height:36px;border-radius:9px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.tenant b{display:block;color:var(--head);font-size:14px;line-height:1.25}
+.tenant small{color:var(--mute);font-size:11.5px}
+.nav{display:grid;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap}
+.nav a:hover{background:var(--hov)}
+.nav a.on{background:var(--soft);color:var(--accInk);font-weight:600}
+.nav .n{margin-left:auto;background:#F9E0DC;color:#A12E1F;font-size:12px;font-weight:600;border-radius:10px;padding:0 7px}
+.pw{margin-top:auto;font-size:12px;color:var(--mute);padding:0 8px;display:grid;gap:8px}
+.top{display:flex;align-items:center;gap:12px;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.srch{flex:1 1 280px;max-width:480px;position:relative}
+.srch input{padding-left:36px}
+.srch svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.clock{display:flex;align-items:center;gap:6px;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:3px 4px 3px 12px;white-space:nowrap}
+.clock button{padding:2px 10px;font-size:12px;min-height:30px;border-radius:16px}
+.who{display:flex;align-items:center;gap:10px;margin-left:auto}
+.av{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--accInk);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.who select{width:auto;min-height:36px;font-size:14px;padding:5px 8px}
+.page{padding:24px;max-width:1320px;display:grid;gap:20px}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn,button{font:inherit;font-weight:600;font-size:14px;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:#fff;display:inline-flex;align-items:center;gap:6px;min-height:40px;justify-content:center;white-space:nowrap}
+.btn:hover,button:hover{background:var(--accH)}
+.sec{background:var(--card);color:var(--head);border-color:#DAD4C4}
+.sec:hover{background:var(--hov)}
+.ghost{background:transparent;border-color:transparent;color:var(--accInk)}
+.ghost:hover{background:var(--soft)}
+.sm{padding:4px 10px;min-height:32px;font-size:13px}
+.red{background:#A12E1F;border-color:#A12E1F}.red:hover{background:#8A2618}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:8px 12px;border:1px solid #D9D3C3;border-radius:8px;background:#fff;color:var(--head);min-height:42px}
+textarea{min-height:80px}
+input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--acc)}
+label{display:grid;gap:5px;font-size:13px;font-weight:500;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pad{padding:18px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{padding:16px 18px;display:block;color:inherit}
+a.kpi:hover{border-color:#CFC8B5}
+.kpi b{display:block;font-size:30px;line-height:1.1;color:var(--head);font-weight:700}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi.al b{color:#A12E1F}.kpi.am b{color:#8A5A00}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px;align-items:start}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:12.5px;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:#FBF9F4}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}tr.click:hover td{background:#FAF8F2}
+.scroll{overflow-x:auto}
+.b{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;line-height:1.6}
+.g{background:#E3F1DF;color:#2F6B2A}.a{background:#FBEFD5;color:#8A5A00}.r{background:#F9E0DC;color:#A12E1F}.n{background:#EEEBE2;color:#5C5B50}.o{background:var(--soft);color:var(--accInk)}
+.legs{display:flex;gap:3px;width:130px;margin:5px 0 3px}.legs i{flex:1;height:6px;border-radius:3px;background:#E5E0D2}.legs i.d{background:var(--acc)}.legs i.c{background:#AFBB83}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:grid;gap:1px;min-width:150px}
+.chip small{font-size:11.5px;color:var(--mute)}
+.chip b{font-size:14.5px;color:var(--head)}
+.jr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.st{padding:14px 14px 16px;border-top:4px solid var(--line)}
+.st.d{border-color:var(--acc)}.st.c{border-color:#AFBB83;background:#F6F7EE}
+.st .k{font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center;font-weight:500}
+.st.d .k,.st.c .k{color:var(--accInk)}
+.st .v{font-weight:600;color:var(--head);font-size:14px;margin-top:6px}
+.st .t{font-size:12.5px;color:var(--mute)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 10px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mute);padding:10px 12px;min-height:46px;font-weight:600}
+.tabs button:hover{background:none;color:var(--head)}
+.tabs button.on{color:var(--head);border-color:var(--acc)}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 18px}
+.cmp .eq{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 20px}
+.kv div small{display:block;font-size:12px;color:var(--mute)}
+.kv div b{font-weight:600;color:var(--head);font-size:14px}
+.note{padding:12px 14px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.note svg{flex:none;margin-top:2px}
+.note.r{background:#FBE9E5;color:#7A2216;border:1px solid #F0C4BC}
+.note.g{background:#ECF5E8;color:#2F5A25;border:1px solid #CFE3C7}
+.note.a{background:#FCF4E2;color:#6E4A00;border:1px solid #F0DDB0}
+.note.o{background:var(--soft);color:var(--accInk);border:1px solid #D9DEC2}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 14px}
+.fl{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid #DAD4C4;background:var(--card);color:var(--ink);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:500;min-height:36px}
+.pill:hover{background:var(--hov)}
+.pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.pipe a{padding:16px;border-right:1px solid var(--line);color:inherit;display:grid;gap:6px}
+.pipe a:last-child{border-right:0}
+.pipe a:hover{background:#FAF8F2}
+.pipe b{font-size:26px;color:var(--head);line-height:1}
+.pipe .bar{height:6px;border-radius:3px;background:#EEEBE2;overflow:hidden}.pipe .bar i{display:block;height:100%;background:var(--acc)}
+.list{display:grid}
+.li{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.li:last-child{border-bottom:0}
+.li .grow{flex:1 1 220px}
+.wb{position:relative;height:10px;background:#EEEBE2;border-radius:5px;min-width:160px}
+.wb .w{position:absolute;top:0;bottom:0;background:#C9D2A4;border-radius:5px}
+.wb .x{position:absolute;top:-4px;bottom:-4px;width:2px;background:#A12E1F}
+.wb .nw{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--head)}
+.sw{appearance:none;-webkit-appearance:none;width:42px!important;height:24px;border-radius:12px;background:#D3CDBC;position:relative;cursor:pointer;min-height:0!important;padding:0;border:0;flex:none;margin:0}
+.sw:checked{background:var(--acc)}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked::after{left:21px}
+.tl{display:grid;gap:0;padding:6px 18px 14px}
+.ti{display:grid;grid-template-columns:110px 14px minmax(0,1fr);gap:10px;align-items:start;padding:7px 0}
+.ti .dot{width:10px;height:10px;border-radius:50%;background:var(--acc);margin-top:6px}
+.ti .dot.f{background:#D3CDBC}
+.drop{border:2px dashed #CFC8B5;border-radius:12px;padding:26px;text-align:center;display:grid;gap:10px;justify-items:center;background:#FBF9F4}
+.drop.hov{border-color:var(--acc);background:var(--soft)}
+.prog{height:6px;background:#EEEBE2;border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.bulk{position:sticky;bottom:16px;background:var(--head);color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.bulk .sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.mb{position:fixed;inset:0;background:rgba(34,36,28,.4);display:grid;place-items:center;padding:16px;z-index:50}
+.md{background:var(--card);border-radius:14px;width:min(540px,100%);max-height:92vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+.md form{padding:18px;display:grid;gap:14px}
+.mf{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.err{color:#A12E1F;font-size:13px;font-weight:500}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:60;width:min(460px,calc(100% - 32px))}
+.ts{background:var(--head);color:#fff;padding:11px 16px;border-radius:10px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh}
+.lp{background:#3B4620;color:#EDEBDD;padding:40px 48px;display:flex;flex-direction:column;gap:28px;justify-content:space-between}
+.ffw{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:#fff}
+.ffw i{width:30px;height:30px;border-radius:8px;background:#C9D2A4;display:grid;place-items:center}
+.lp h1{color:#fff;font-size:40px;line-height:1.08;max-width:15ch}
+.lp p{max-width:46ch;color:#D6D8C4}
+.lp svg.ill{width:100%;height:auto;max-width:620px}
+.lf{display:grid;place-items:center;padding:24px}
+.lc{width:min(420px,100%);display:grid;gap:18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#EEEBE2;border-radius:10px;padding:4px;gap:4px}
+.seg button{background:transparent;border:0;color:var(--ink);min-height:38px}
+.seg button.on{background:#fff;color:var(--head);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg button:hover{background:#fff}
+.trk{max-width:480px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.steps div{display:grid;gap:6px;font-size:12px;color:var(--mute);text-align:center}
+.steps i{height:6px;border-radius:3px;background:#E5E0D2}
+.steps .d i{background:var(--acc)}.steps .c i{background:#AFBB83}.steps .d,.steps .c{color:var(--head);font-weight:600}
+.paper{background:#fff;border:1px solid #DDD6C6;max-width:920px;padding:28px;color:#222;font-size:13px;position:relative;box-shadow:0 6px 30px rgba(0,0,0,.05)}
+.paper table{font-size:12.5px}
+.paper td,.paper th{border:1px solid #DDD6C6;padding:6px 8px;background:#fff}
+.paper th{color:#555;font-weight:600}
+.lrh{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid var(--head);padding-bottom:12px;margin-bottom:12px;flex-wrap:wrap}
+.lrg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:10px 0}
+.box{border:1px solid #DDD6C6;padding:8px 10px;border-radius:4px}
+.box small{display:block;color:#777;font-size:11px;font-weight:600}
+.stamp{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-16deg);border:5px solid #A12E1F;color:#A12E1F;font-size:52px;font-weight:800;padding:4px 22px;opacity:.7;border-radius:10px;letter-spacing:.04em;pointer-events:none}
+.qr{width:104px;height:104px;background:#fff;display:grid;place-items:center}
+.qr img,.qr canvas{width:100%!important;height:100%!important}
+@media(max-width:900px){.jr{grid-template-columns:repeat(3,minmax(0,1fr))}.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe a{border-bottom:1px solid var(--line)}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}.nav{display:flex}.pw{display:none}.tenant small,.tenant b{display:none}.tenant,.nav a{flex:none}.nav{gap:4px}.top{position:static;padding:10px 16px}.page{padding:16px}.login{grid-template-columns:1fr}.lp{padding:28px 24px}.lp h1{font-size:32px}.cmp{grid-template-columns:1fr}.cmp .eq{display:none}}
+@media(max-width:700px){.scroll>table{min-width:680px}}
+@media(max-width:600px){.jr{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:24px}.who .tiny{display:none}.ti{grid-template-columns:86px 14px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<div id="app"><p style="padding:24px">Loading FreightFlow prototype…</p></div>
+<div id="modal"></div><div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=36e5,DAY=24*H,MIN=6e4;
+const T=(y,m,d,h=0,mi=0)=>Date.UTC(y,m-1,d,h,mi);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const p2=n=>String(n).padStart(2,'0');
+const dt=t=>{const d=new Date(t);return d.getUTCDate()+' '+MON[d.getUTCMonth()]};
+const tm=t=>{const d=new Date(t);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
+const fdt=t=>t?dt(t)+', '+tm(t):'—';
+const fd=t=>{const d=new Date(t);return dt(t)+' '+d.getUTCFullYear()};
+const wd=t=>WD[new Date(t).getUTCDay()];
+const sod=t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
+const eod=(t,add=0)=>sod(t)+add*DAY+23*H+59*MIN;
+const dur=ms=>{ms=Math.abs(ms);const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/H),m=Math.floor(ms%H/MIN);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'};
+const ddmmyy=t=>{const d=new Date(t);return p2(d.getUTCDate())+p2(d.getUTCMonth()+1)+p2(d.getUTCFullYear()%100)};
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const fc=n=>n?n.slice(0,4)+' '+n.slice(4,10)+' '+n.slice(10):'';
+const fe=n=>n.slice(0,4)+' '+n.slice(4,8)+' '+n.slice(8);
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const dig=n=>{let s='';for(let i=0;i<n;i++)s+=Math.floor(rnd()*10);return s};
+const AZ='ABCDEFGHJKLMNPRSTUVWXYZ';const let_=n=>{let s='';for(let i=0;i<n;i++)s+=pick(AZ.split(''));return s};
+const I={tower:'M3 12h4l3-8 4 16 3-8h4',book:'M4 5h16M4 12h16M4 19h10',plus:'M12 5v14M5 12h14',rail:'M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM4 10h16M8 21l2-4M16 21l-2-4M8 14h.01M16 14h.01',alert:'M12 3l10 18H2zM12 10v4M12 17.5v.01',clock:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',audit:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',gear:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',search:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',truck:'M2 6h11v10H2zM13 10h4l4 4v2h-8M6 19a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM17 19a2 2 0 1 0 0-4a2 2 0 1 0 0 4z',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',flag:'M5 21V4h11l-2 4 2 4H5',doc:'M6 3h9l4 4v14H6zM14 3v5h5',up:'M12 16V4M6 10l6-6 6 6M4 20h16',pin:'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',back:'M15 5l-7 7 7 7',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'};
+const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+
+/* ---------- reference data ---------- */
+const NOW0=T(2026,12,16,17,40);
+const RELINK={name:'Relink Logistics and Multimodal Pvt Ltd',gstin:'27AAPCR0094M1ZR'};
+const SC={HR:'06',GJ:'24',MH:'27',UP:'09',RJ:'08',TN:'33',PB:'03',DL:'07',KA:'29'};
+const TERMS=['DLIB','MLGC','ICD Khodiyar','ICD Ludhiana','JNPT (Nhava Sheva)','ICD Tughlakabad','Mundra Port','ICD Dadri','ICD Kanakpura','ICD Whitefield','Chennai Port'];
+const R={
+ A:{o:'DLIB',d:'MLGC',oc:'Kundli, HR',dc:'Kota, RJ',os:'HR',ds:'RJ',fm:38,rail:564,lm:42,stns:['Palwal','Mathura Jn','Gangapur City']},
+ B:{o:'ICD Khodiyar',d:'ICD Ludhiana',oc:'Godavari, GJ',dc:'Ludhiana, PB',os:'GJ',ds:'PB',fm:52,rail:1300,lm:48,stns:['Palanpur','Ajmer','Rewari','Hisar']},
+ C:{o:'JNPT (Nhava Sheva)',d:'ICD Tughlakabad',oc:'Navi Mumbai, MH',dc:'Okhla, DL',os:'MH',ds:'DL',fm:22,rail:1390,lm:26,stns:['Vasai Road','Vadodara','Ratlam','Kota']},
+ D:{o:'Mundra Port',d:'ICD Dadri',oc:'Mundra, GJ',dc:'Greater Noida, UP',os:'GJ',ds:'UP',fm:16,rail:1230,lm:34,stns:['Gandhidham','Palanpur','Ajmer','Rewari']},
+ E:{o:'ICD Kanakpura',d:'JNPT (Nhava Sheva)',oc:'Jaipur, RJ',dc:'Navi Mumbai, MH',os:'RJ',ds:'MH',fm:36,rail:1150,lm:24,stns:['Ajmer','Ratlam','Vadodara','Vasai Road']},
+ F:{o:'ICD Whitefield',d:'Chennai Port',oc:'Hosur, TN',dc:'Chennai, TN',os:'TN',ds:'TN',fm:44,rail:340,lm:16,stns:['Bangarapet','Jolarpettai','Arakkonam']}
+};
+const CONSIGNORS=['Shree Ganesh Polymers','Kaveri Agro Exports','Mehta Auto Components','Sunrise Textiles','Indus Ceramics','Malabar Spice Traders','Arihant Steel Tubes','Navkar Granite','Bharat Machine Tools','Orient Rice Mills'];
+const CONSIGNEES=['Northern Yarn Mills','Prakash Distributors','Capital Auto Parts','Deccan Tiles Depot','Metro Foods','Om Industrial Supplies','Lakshmi Textiles','Trident Trading Co','Sai Traders','Royal Builders Mart'];
+const GOODS=['PVC resin','Auto components','Ceramic tiles','Basmati rice','Machinery parts','Cotton yarn','Steel pipes','Granite slabs','Packaged spices','Cotton bales'];
+const DRIVERS=['Ramesh Yadav','Sukhwinder Singh','Mohd. Irfan','Rajesh Patel','Kuldeep Kumar','Anil Jadhav','Suresh Gowda','Harpreet Singh','Vinod Meena','Manoj Tiwari','Prakash Naik','Baljeet Singh'];
+const PFX=['TGHU','MSKU','CMAU','TCLU','HLXU','BMOU','FCIU','SEGU','TRHU','CAIU','GESU','OOLU'];
+const USERS={tower:{name:'Neha Kulkarni',role:'Control tower',home:'tower'},desk:{name:'Amit Shah',role:'Booking desk',home:'bookings'},rail:{name:'Ravi Menon',role:'Rail / terminal desk',home:'rail'},admin:{name:'Sanjay Rao',role:'Tenant admin',home:'settings'}};
+const STAGES=['road1','terminal','rail','arrived','road2','delivered'];
+const STL={road1:'First mile',terminal:'At origin terminal',rail:'On rail',arrived:'At destination terminal',road2:'Last mile',delivered:'Delivered'};
+const gstin=st=>(SC[st]||'27')+'AA'+let_(3)+dig(4)+let_(1)+'1Z'+dig(1);
+const truckNo=st=>st+' '+(1+Math.floor(rnd()*40))+' '+let_(2)+' '+dig(4);
+const contNo=()=>pick(PFX)+dig(7);
+const mob=()=>'9'+dig(9);
+const charges=r=>({fm:Math.round((r.fm*85+3500)/100)*100,rail:Math.round((r.rail*28+8000)/100)*100,lm:Math.round((r.lm*90+3000)/100)*100});
+
+/* ---------- state ---------- */
+let S;
+const KEY='ffProto1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.v===1)return v}catch(e){}return null}
+
+function mkRake(key,r,dep,eta,rr,fnr){
+ const rt=R[r],ev=[{at:dep-2*H,stn:rt.o,ev:'RR issued, loading complete'},{at:dep,stn:rt.o,ev:'Departed'}];
+ rt.stns.forEach((s,i)=>ev.push({at:Math.round(dep+(eta-dep)*(i+1)/(rt.stns.length+1)),stn:s,ev:'Passed'}));
+ ev.push({at:eta,stn:rt.d,ev:'Arrived'});
+ const m=new Date(dep);
+ return {key,rr:rr||dig(9).replace(/^0/,'2'),fnr:fnr||(p2(m.getUTCFullYear()%100)+p2(m.getUTCMonth()+1)+dig(7)),o:rt.o,d:rt.d,km:rt.rail,wagons:40+Math.floor(rnd()*15),wt:(480+rnd()*150).toFixed(2),dep,eta,ev};
+}
+
+function seedState(){
+ seed=11;
+ const st={v:1,now:NOW0,user:null,bookings:[],rakes:{},audit:[],res:{},blocked:[],seq:{lr:371,day:{}},
+  set:{free:48,auto:true,lrFmt:'RLM/YY-YY/MMB/NNNNNN',bkgFmt:'BKG-DDMMYY-NNNN',digest:'19:00',alerts:'Control tower team, Ops manager',pw:true,otp:true,gsp:'Sandbox (mock GSP)',terms:'Goods are carried at owner’s risk unless insured. Subject to Mumbai jurisdiction. Claims must be notified within 7 days of delivery.',ground:3000}};
+ S=st;
+ const specs=[
+  {r:'A',s:'terminal',c:T(2026,12,14,9,10),gi:T(2026,12,15,8,30)},
+  {r:'A',s:'terminal',c:T(2026,12,14,11,45),gi:T(2026,12,15,10,5)},
+  {r:'A',s:'terminal',c:T(2026,12,15,7,20),gi:T(2026,12,15,16,40)},
+  {r:'A',s:'terminal',c:T(2026,12,12,15,0),gi:T(2026,12,14,19,10)},
+  {r:'A',s:'terminal',c:T(2026,12,15,9,0),gi:T(2026,12,16,6,15)},
+  {r:'A',s:'terminal',c:T(2026,12,15,13,30),gi:T(2026,12,16,9,50)},
+  {r:'D',s:'terminal',c:T(2026,12,12,10,0),gi:T(2026,12,13,11,0)},
+  {r:'E',s:'terminal',c:T(2026,12,10,9,0),gi:T(2026,12,11,14,0),k:-1,ext:1,auto:false},
+  {r:'F',s:'terminal',c:T(2026,12,16,8,0),gi:T(2026,12,16,13,20)},
+  {r:'B',s:'rail',c:T(2026,12,11,10,0),gi:T(2026,12,12,9,0),rk:'B',eh:8,k:2,ext:1},
+  {r:'B',s:'rail',c:T(2026,12,9,12,0),gi:T(2026,12,10,11,0),rk:'B',auto:false},
+  {r:'C',s:'rail',c:T(2026,12,12,8,0),gi:T(2026,12,12,18,0),rk:'C',eh:20,gap:true},
+  {r:'C',s:'rail',c:T(2026,12,12,9,30),gi:T(2026,12,12,20,0),rk:'C',alert:true},
+  {r:'D',s:'rail',c:T(2026,12,13,7,0),gi:T(2026,12,13,15,0),rk:'D',eh:30},
+  {r:'F',s:'arrived',c:T(2026,12,13,4,0),gi:T(2026,12,13,6,0),rk:'F',arr:T(2026,12,14,8,0),k:1,ext:1},
+  {r:'E',s:'arrived',c:T(2026,12,9,9,0),gi:T(2026,12,9,18,0),rk:'E',arr:T(2026,12,16,5,30),k:1,ext:2},
+  {r:'C',s:'arrived',c:T(2026,12,10,9,0),gi:T(2026,12,10,20,0),rk:'C2',arr:T(2026,12,16,11,10)},
+  {r:'B',s:'road1',c:T(2026,12,16,10,30)},
+  {r:'D',s:'road1',c:T(2026,12,16,13,15)},
+  {r:'C',s:'road1',c:T(2026,12,16,15,5)},
+  {r:'F',s:'road2',c:T(2026,12,12,9,0),gi:T(2026,12,12,16,0),rk:'F0',arr:T(2026,12,13,19,0),go:T(2026,12,13,22,0),k:1,ext:1,quiet:true},
+  {r:'B',s:'road2',c:T(2026,12,8,9,0),gi:T(2026,12,8,16,0),rk:'B0',arr:T(2026,12,15,22,0),go:T(2026,12,16,9,40),k:1,ext:2},
+  {r:'D',s:'road2',c:T(2026,12,10,9,0),gi:T(2026,12,10,17,0),rk:'D0',arr:T(2026,12,15,6,0),go:T(2026,12,16,14,0)},
+  {r:'C',s:'delivered',c:T(2026,12,2,9,0),gi:T(2026,12,2,18,0),rk:'C0',arr:T(2026,12,8,6,0),go:T(2026,12,8,10,0),del:T(2026,12,8,16,30),k:-8,ext:1},
+  {r:'E',s:'delivered',c:T(2026,12,4,9,0),gi:T(2026,12,4,19,0),rk:'E0',arr:T(2026,12,10,7,0),go:T(2026,12,10,11,0),del:T(2026,12,10,17,0),k:-6,ext:1},
+  {hero:true,r:'B',s:'delivered',c:T(2026,11,25,10,15),gi:T(2026,11,26,9,0),rk:'H0',arr:T(2026,12,6,14,0),go:T(2026,12,7,10,0),del:T(2026,12,7,17,30)}
+ ];
+ specs.sort((a,b)=>a.c-b.c);
+ specs.forEach((sp,i)=>{
+  const r=R[sp.r];
+  if(sp.rk&&!st.rakes[sp.rk]){const dep=sp.gi+12*H,eta=sp.arr?sp.arr-H:NOW0+(sp.eh||12)*H;st.rakes[sp.rk]=mkRake(sp.rk,sp.r,dep,eta)}
+  const rk=sp.rk?st.rakes[sp.rk]:null;
+  const km=r.fm+r.rail+r.lm;
+  const consignor=sp.hero?{name:'ASR Cotton',gstin:'24AAKFA5512J1Z3',city:'Godavari, GJ'}:{name:pick(CONSIGNORS),gstin:gstin(r.os),city:r.oc};
+  const consignee=sp.hero?{name:'Vardhman Spinning',gstin:'03AABCV2211K1Z9',city:'Ludhiana, PB'}:{name:pick(CONSIGNEES),gstin:gstin(r.ds),city:r.dc};
+  const goods=sp.hero?'Cotton bales':pick(GOODS);
+  const b={id:nextBkg(sp.c),created:sp.c,r:sp.r,o:r.o,d:r.d,oc:r.oc,dc:r.dc,fm:r.fm,railKm:r.rail,lm:r.lm,km,
+   cont:{no:contNo(),size:rnd()<.65?'40':'20',seal:let_(2)+dig(7),wt:(14+rnd()*12).toFixed(1)},goods,pkgs:sp.hero?96:20+Math.floor(rnd()*400),
+   inv:{no:'INV/26-27/'+dig(4),date:sp.c-DAY,val:Math.round((8+rnd()*32)*1e5)},consignor,consignee,pay:pick(['PAID','TO PAY','BILLING']),ch:charges(r),
+   t1:{no:truckNo(r.os),drv:pick(DRIVERS),mob:mob()},t2:null,stage:sp.s,gi:sp.gi||null,arr:sp.arr||null,go:sp.go||null,del:null,
+   rr:sp.rk||null,rrAt:rk?rk.dep-H:null,rrSrc:rk?(rnd()<.6?'eT-RR upload':'Manual entry'):null,rrAlert:!!sp.alert,
+   ewb:{no:sp.hero?'612225030971':'61'+dig(10),gen:sp.c-40*MIN,km,auto:sp.auto!==false,partB:[],ext:[]},
+   lr:{no:nextLr(),revs:[{v:'1.0',at:sp.c,note:'Issued at booking'}]},ev:[]};
+  if(sp.hero)b.note='Relink’s sample EWB. Before FreightFlow, Part B listed only the road trucks and the EWB needed two manual extensions.';
+  if(sp.hero)b.cont.no='TGHU4821931';
+  const e=b.ewb;
+  // validity
+  const base=eod(e.gen,Math.ceil(km/200));
+  e.exp=sp.k!==undefined?eod(NOW0,sp.k):base;
+  if(sp.hero){e.exp=T(2026,12,7,23,59)}
+  // events + audit
+  const U=USERS;
+  b.ev.push({at:sp.c,place:r.oc,src:'Ops',text:'Booking created, LR v1.0 issued'});
+  aud(sp.c,U.desk.name,'Booking created',b.id,`EWB ${e.no} fetched · transporter check passed (${RELINK.gstin})`,`Booking ${b.id} · LR ${b.lr.no} v1.0 issued`);
+  pb(b,'Road',b.t1.no,r.oc,sp.c+5*MIN);
+  b.ev.push({at:sp.c+30*MIN,place:r.oc,src:'Ops',text:`Truck ${b.t1.no} left consignor`});
+  if(sp.s==='road1'&&sp.c+2*H<=NOW0)b.ev.push({at:sp.c+2*H,place:'NH, towards '+r.o,src:'Ops',text:'Driver update: on route to terminal'});
+  if(sp.gi){b.ev.push({at:sp.gi,place:r.o,src:'Terminal EDI',text:'Gate-in at origin terminal'});aud(sp.gi,U.rail.name,'Gate-in recorded',b.id,'Terminal '+r.o,'Dwell clock started');}
+  if(sp.s==='terminal'){for(let d=sod(sp.gi)+DAY+8*H;d<=NOW0;d+=DAY)b.ev.push({at:d,place:r.o,src:'Terminal EDI',text:'In yard (daily EDI status)'})}
+  if(rk){
+   aud(b.rrAt,U.rail.name,'RR / FNR linked',b.id,`${b.rrSrc} · RR ${rk.rr} · FNR ${rk.fnr}`,'Linked');
+   if(sp.gap){aud(b.rrAt+5*MIN,'GSP adapter','EWB Part B update · Rail',b.id,`UPDATEPARTB ewbNo=${e.no} transMode=2 (Rail) transDocNo=${rk.rr}`,'Timeout after 3 retries · queued for manual review','GSP-504')}
+   else pb(b,'Rail',rk.rr,r.o,b.rrAt+5*MIN);
+   if(sp.alert){b.rrAt=b.rrAt;aud(b.rrAt+20*MIN,'GSP adapter','RR validation read-back',b.id,`GETEWB ${e.no} · check RR ${rk.rr}`,'Portal alert: RR number not found in railway records for this date','RR-ALERT')}
+  }
+  if(sp.arr){b.ev.push({at:sp.arr,place:r.d,src:'Terminal EDI',text:'Arrived and grounded at destination terminal'});aud(sp.arr,U.rail.name,'Arrival recorded',b.id,'Terminal '+r.d,'Dwell clock started')}
+  if(sp.s==='arrived'){for(let d=sod(sp.arr)+DAY+8*H;d<=NOW0;d+=DAY)b.ev.push({at:d,place:r.d,src:'Terminal EDI',text:'In yard (daily EDI status)'})}
+  if(sp.go){
+   b.t2={no:truckNo(r.ds),drv:pick(DRIVERS),mob:mob()};
+   aud(sp.go-40*MIN,U.desk.name,'Last-mile truck added',b.id,`Truck ${b.t2.no}`,`LR ${b.lr.no} revised to v1.1`);
+   b.lr.revs.push({v:'1.1',at:sp.go-40*MIN,note:'Last-mile truck added'});
+   pb(b,'Road',b.t2.no,r.d,sp.go-30*MIN);
+   b.ev.push({at:sp.go,place:r.d,src:'Terminal EDI',text:`Gate-out on truck ${b.t2.no}`});
+   if(!sp.quiet&&!sp.del&&sp.go+3*H<=NOW0)b.ev.push({at:sp.go+3*H,place:'On route to '+r.dc,src:'Ops',text:'Driver update: on schedule'});
+  }
+  if(sp.del){b.del={at:sp.del,recv:'Store in-charge',pod:'POD-'+dig(5)+'.pdf'};b.ev.push({at:sp.del,place:r.dc,src:'Ops',text:'Delivered, POD received'});aud(sp.del,U.desk.name,'Delivered · POD captured',b.id,'POD uploaded','LR and EWB closed')}
+  // extensions
+  if(sp.hero){
+   const x1={at:T(2026,12,2,21,40),from:'Ajmer (on rail)',km:760,old:T(2026,12,2,23,59),newExp:T(2026,12,6,23,59),by:'Auto-extend engine',reason:'Transshipment',ref:'EXT'+dig(8)};
+   const x2={at:T(2026,12,6,20,10),from:'ICD Ludhiana',km:48,old:T(2026,12,6,23,59),newExp:T(2026,12,7,23,59),by:'Auto-extend engine',reason:'Transshipment',ref:'EXT'+dig(8)};
+   e.ext=[x1,x2];
+  }else if(sp.ext){
+   const span=Math.max(2,Math.floor((Math.min(NOW0,sp.del||NOW0)-sp.c)/DAY));
+   let prev=null;const L=[];
+   for(let i=0;i<sp.ext;i++){const day=sod(sp.c)+Math.max(1,Math.round((i+1)*span/(sp.ext+1)))*DAY;L.push(day)}
+   L.forEach((day,i)=>{const at=day+21*H+50*MIN,old=day+23*H+59*MIN,nx=i<L.length-1?L[i+1]+23*H+59*MIN:e.exp;
+    const where=sp.gi&&at>sp.gi?(rk&&at>rk.dep&&at<rk.eta?rk.ev.filter(x=>x.at<=at).pop().stn+' (on rail)':(sp.arr&&at>sp.arr?r.d:r.o)):r.oc;
+    e.ext.push({at,from:where,km:Math.round(km*(1-(i+1)/(L.length+1))),old,newExp:nx,by:'Auto-extend engine',reason:at>(sp.gi||Infinity)?'Transshipment':'In transit',ref:'EXT'+dig(8)});
+   });
+  }
+  e.ext.forEach(x=>aud(x.at,'Auto-extend engine','EWB validity extended',b.id,`EXTENDVALIDITY ewbNo=${e.no} fromPlace=${x.from} remainingKm=${x.km} reason=${x.reason}`,'Success · valid until '+fdt(x.newExp)));
+  st.bookings.push(b);
+ });
+ // one blocked attempt
+ st.blocked.push({at:T(2026,12,16,11,5),ewb:'612225027730',consignor:'Navkar Granite',tr:'Shree Roadlines (24AAKFS2231Q1Z8)',by:USERS.desk.name});
+ aud(T(2026,12,16,11,5),USERS.desk.name,'Booking blocked',null,'EWB 6122 2502 7730 fetched','Relink is not the assigned transporter (Shree Roadlines). Booking not allowed.','NOT-ASSIGNED');
+ aud(T(2026,12,15,21,0),'Snapshot engine','Daily location snapshot',null,'Snapshot for all open containers','Committed for 23 containers · 0 blanks');
+ st.bookings.sort((a,b)=>b.created-a.created);
+ return st;
+}
+function nextBkg(t){const k=ddmmyy(t);S.seq.day[k]=(S.seq.day[k]||0)+1;return 'BKG-'+k+'-'+String(S.seq.day[k]).padStart(4,'0')}
+function nextLr(){S.seq.lr++;return 'RLM/26-27/MMB/'+String(S.seq.lr).padStart(6,'0')}
+function aud(at,user,act,ref,req,res,code){S.audit.push({at,user,act,ref,req,res,code:code||''})}
+function pb(b,mode,ref,place,at){
+ const ack='PB'+dig(9);
+ b.ewb.partB.push({mode,ref,at,place,ack});
+ aud(at,'GSP adapter','EWB Part B update · '+mode,b.id,`UPDATEPARTB ewbNo=${b.ewb.no} transMode=${mode==='Rail'?'2 (Rail) transDocNo='+ref:'1 (Road) vehicleNo='+ref.replace(/ /g,'')} fromPlace=${place}`,'Success · ack '+ack);
+}
+
+/* ---------- derived ---------- */
+const act=b=>b.stage!=='delivered';
+const rakeOf=b=>b.rr?S.rakes[b.rr]:null;
+const rakeEv=rk=>rk?rk.ev.filter(e=>e.at<=S.now):[];
+const lastRev=b=>b.lr.revs[b.lr.revs.length-1].v;
+function ewbSt(b){const e=b.ewb,n=S.now,x=e.exp;
+ if(!act(b))return{k:'closed',t:'Closed',c:'n'};
+ if(n>x+8*H)return{k:'lapsed',t:'Lapsed',c:'r'};
+ if(n>x)return{k:'grace',t:'Expired · '+dur(x+8*H-n)+' to extend',c:'r'};
+ if(x-n<=24*H)return{k:'expiring',t:'Expires in '+dur(x-n),c:'a'};
+ return{k:'valid',t:'Valid '+dur(x-n),c:'g'}}
+const winOpen=b=>act(b)&&S.now>=b.ewb.exp-8*H&&S.now<=b.ewb.exp+8*H;
+const filedCycle=b=>b.ewb.ext.some(x=>x.old===b.ewb.exp);
+function allEv(b){
+ const L=b.ev.filter(e=>e.at<=S.now).map(e=>({...e}));
+ const rk=rakeOf(b);
+ if(rk)rakeEv(rk).forEach(e=>{if(!b.arr||e.at<=b.arr)L.push({at:e.at,place:e.stn,src:'Rail feed (mock)',text:e.ev+' '+e.stn+' · FNR '+rk.fnr})});
+ return L.sort((a,c)=>a.at-c.at);
+}
+const lastEv=b=>{const L=allEv(b);return L[L.length-1]};
+function prog(b){const rk=rakeOf(b);if(!rk)return 0;return Math.min(1,Math.max(0,(S.now-rk.dep)/(rk.eta-rk.dep)))}
+function remKm(b){return {road1:b.km,terminal:b.railKm+b.lm,rail:Math.round(b.railKm*(1-prog(b)))+b.lm,arrived:b.lm,road2:Math.max(5,Math.round(b.lm/2)),delivered:0}[b.stage]}
+function curPlace(b){const l=lastEv(b);return l?l.place:b.oc}
+function expB(b){
+ if(b.stage==='road1'||b.stage==='terminal')return{mode:'Road',ref:b.t1.no,since:b.created};
+ if(b.stage==='rail'||b.stage==='arrived'){const rk=rakeOf(b);return{mode:'Rail',ref:rk.rr,since:b.rrAt}}
+ if(b.stage==='road2')return{mode:'Road',ref:b.t2.no,since:b.go};
+ return null}
+const lastB=b=>b.ewb.partB[b.ewb.partB.length-1];
+const dwellStart=b=>b.stage==='terminal'?b.gi:b.stage==='arrived'?b.arr:null;
+const ETY={lapsed:{t:'EWB lapsed',o:'Control tower',c:'r',fix:'Raise to consignor'},window:{t:'Window open, auto-extend off',o:'Control tower',c:'r',fix:'Extend now'},gap:{t:'EWB gap',o:'Control tower',c:'r',fix:'File Part B'},rralert:{t:'RR portal alert',o:'Rail desk',c:'r',fix:'Mark verified'},assign:{t:'Not assigned',o:'Booking desk',c:'a',fix:'Consignor informed'},expiring:{t:'EWB expiring',o:'Control tower',c:'a',fix:'Acknowledge'},dwell:{t:'Dwell over free time',o:'Terminal desk',c:'a',fix:'Note for billing'},stale:{t:'Location stale',o:'Control tower',c:'a',fix:'Driver contacted'}};
+const ORDER=Object.keys(ETY);
+function excOf(b){
+ const L=[],n=S.now,e=b.ewb;if(!act(b))return L;
+ const x=expB(b),lb=lastB(b);
+ if(x&&(lb.mode!==x.mode||lb.ref!==x.ref))L.push({ty:'gap',since:x.since,d:`Current leg ${x.mode} ${x.ref} · EWB Part B still ${lb.mode} ${lb.ref}`});
+ const s=ewbSt(b);
+ if(s.k==='lapsed')L.push({ty:'lapsed',since:e.exp+8*H,d:`Expired ${fdt(e.exp)} · window closed ${fdt(e.exp+8*H)}`});
+ else if(winOpen(b)&&!e.auto)L.push({ty:'window',since:e.exp-8*H,d:`Window ${fdt(e.exp-8*H)} to ${fdt(e.exp+8*H)}`});
+ else if(s.k==='expiring'&&!winOpen(b))L.push({ty:'expiring',since:e.exp-24*H,d:`Expires ${fdt(e.exp)}${e.auto?' · auto-extend on':''}`});
+ const le=lastEv(b);if(le&&n-le.at>48*H)L.push({ty:'stale',since:le.at+48*H,d:`Last event ${fdt(le.at)} · ${le.place}`});
+ const dw=dwellStart(b);if(dw&&n-dw>S.set.free*H)L.push({ty:'dwell',since:dw+S.set.free*H,d:`${Math.floor((n-dw)/H)}h at ${b.stage==='terminal'?b.o:b.d} · free time ${S.set.free}h`});
+ if(b.rrAlert)L.push({ty:'rralert',since:b.rrAt+20*MIN,d:'Portal read-back: RR not found in railway records for this date'});
+ return L.map(x=>({...x,b,key:x.ty+'|'+b.id+(['expiring','window','lapsed'].includes(x.ty)?'|'+e.exp:'')}));
+}
+function allExc(inclRes){
+ let L=S.bookings.flatMap(excOf);
+ S.blocked.forEach((k,i)=>L.push({ty:'assign',since:k.at,d:`EWB ${fe(k.ewb)} · ${k.consignor} · transporter is ${k.tr}`,blk:k,key:'assign|'+k.ewb}));
+ if(!inclRes)L=L.filter(x=>!S.res[x.key]);
+ return L.sort((a,b)=>ORDER.indexOf(a.ty)-ORDER.indexOf(b.ty)||a.since-b.since);
+}
+
+/* ---------- actions on data ---------- */
+const me=()=>USERS[S.user]?USERS[S.user].name:'User';
+function extend(b,by){
+ const rem=remKm(b),days=Math.max(1,Math.ceil(rem/200)),ne=eod(S.now,days);
+ const x={at:S.now,from:curPlace(b),km:rem,old:b.ewb.exp,newExp:ne,by,reason:(b.stage==='road1'||b.stage==='road2')?'In transit':'Transshipment',ref:'EXT'+dig(8)};
+ b.ewb.ext.push(x);b.ewb.exp=ne;
+ aud(S.now,by,'EWB validity extended',b.id,`EXTENDVALIDITY ewbNo=${b.ewb.no} fromPlace=${x.from} remainingKm=${rem} reason=${x.reason}`,'Success · valid until '+fdt(ne));
+ return x;
+}
+function runScheduler(){
+ let n=0;
+ S.bookings.forEach(b=>{if(act(b)&&b.ewb.auto&&winOpen(b)&&!filedCycle(b)){extend(b,'Auto-extend engine');n++}});
+ return n;
+}
+function advance(h){
+ const before=S.now;S.now+=h*H;
+ let snaps=0;for(let d=sod(before)+21*H;d<=S.now;d+=DAY)if(d>before){snaps++;aud(d,'Snapshot engine','Daily location snapshot',null,'Snapshot for all open containers',`Committed for ${S.bookings.filter(act).length} containers · 0 blanks`)}
+ const n=runScheduler();save();render();
+ toast(`Clock moved to ${fdt(S.now)}.`+(n?` Auto-extend filed ${n} extension${n>1?'s':''}.`:' No extensions due.')+(snaps?' Daily snapshot committed.':''));
+}
+
+/* ---------- UI bits ---------- */
+const bd=(c,t)=>`<span class="b ${c}">${esc(t)}</span>`;
+const ewbBd=b=>{const s=ewbSt(b);return bd(s.c,s.t)};
+function legs(b){const i=STAGES.indexOf(b.stage);const seg=[[0],[1],[2,3],[4]];return `<div class="legs" aria-hidden="true">${seg.map(s=>`<i class="${i>Math.max(...s)?'d':s.includes(i)?'c':''}"></i>`).join('')}</div>`}
+function stageText(b){const rk=rakeOf(b);
+ if(b.stage==='rail'&&rk){const l=rakeEv(rk).pop();return `On rail · ${l?l.stn:rk.o}`}
+ if(b.stage==='terminal')return 'At '+b.o;
+ if(b.stage==='arrived')return 'At '+b.d;
+ if(b.stage==='road1')return 'First mile · '+b.t1.no;
+ if(b.stage==='road2')return 'Last mile · '+b.t2.no;
+ return 'Delivered '+dt(b.del.at)}
+function toast(m){$('#toast').innerHTML='';const el=document.createElement('div');el.className='ts';el.textContent=m;$('#toast').appendChild(el);setTimeout(()=>el.remove(),4200)}
+let modalOk=null;
+function modal(title,body,ok,okLabel='Save',danger){
+ modalOk=ok;
+ $('#modal').innerHTML=`<div class="mb" data-a="mclose-bg"><div class="md" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="ch"><h2>${esc(title)}</h2><button class="ghost sm" data-a="mclose" aria-label="Close">${ic('x',16)}</button></div><form id="mform">${body}<p class="err" id="merr"></p><div class="mf"><button type="button" class="sec" data-a="mclose">Cancel</button><button type="submit" class="${danger?'red':''}">${esc(okLabel)}</button></div></form></div></div>`;
+ const f=$('#mform input,#mform select');if(f)f.focus();
+}
+const closeModal=()=>{$('#modal').innerHTML='';modalOk=null};
+const fv=(f,n)=>(f.elements[n]?f.elements[n].value:'').trim();
+
+/* ---------- page state ---------- */
+let q='',stF='all',tab='ewb',exF='all',showRes=false,sel=new Set(),nb={st:'idle'},rl={st:'idle'},rkOpen=null,lrRev=null,lmode='pw',otpSent=false,aq='';
+
+/* ---------- pages ---------- */
+function shell(cur,body){
+ const ex=allExc().length,u=USERS[S.user];
+ const nav=[['tower','Control tower','tower'],['bookings','Bookings','book'],['new','New booking','plus'],['rail','Rail linking','rail'],['exceptions','Exceptions','alert',ex],['extend','Auto-extend','clock'],['audit','Audit log','audit'],['settings','Settings','gear']];
+ return `<div class="shell"><aside class="side"><div class="tenant"><div class="mark">RL</div><div><b>Relink Logistics</b><small>GSTIN ${RELINK.gstin}</small></div></div>
+ <nav class="nav" aria-label="Main">${nav.map(([h,t,i,c])=>`<a href="#${h}" class="${cur===h?'on':''}">${ic(i)}<span>${t}</span>${c?`<span class="n">${c}</span>`:''}</a>`).join('')}</nav>
+ <div class="pw"><span>Powered by <b>FreightFlow</b></span><span>Prototype · sample data</span><button class="sec sm" data-a="reset">Reset demo</button></div></aside>
+ <div class="main"><header class="top"><form class="srch" data-f="search" role="search">${ic('search',16)}<input id="gq" aria-label="Search" placeholder="Search container, EWB, LR, RR, FNR, truck…" value="${esc(q)}"></form>
+ <div class="clock" title="Demo clock, IST">${ic('clock',14)}<span class="num">${wd(S.now)} ${fdt(S.now)} IST</span><button class="sec" data-a="adv" data-h="1">+1h</button><button class="sec" data-a="adv" data-h="8">+8h</button></div>
+ <div class="who"><div class="av">${u.name.split(' ').map(x=>x[0]).join('')}</div><div class="tiny"><span class="strong">${esc(u.name)}</span><br>${esc(u.role)}</div>
+ <select id="role" aria-label="Switch role">${Object.entries(USERS).map(([k,v])=>`<option value="${k}" ${k===S.user?'selected':''}>View as ${v.role}</option>`).join('')}</select><button class="sec sm" data-a="logout">Sign out</button></div></header>
+ <main class="page">${body}</main></div></div>`;
+}
+
+function pLogin(){
+ return `<div class="login"><section class="lp"><div class="ffw"><i>${ic('flag',16)}</i>FreightFlow</div>
+ <div style="display:grid;gap:16px"><h1>Every container, every leg, one record.</h1><p>Road, rail and road again. e-Way Bills, LRs and railway receipts stay in step, and validity is extended before it lapses.</p></div>
+ <svg class="ill" viewBox="0 0 620 180" role="img" aria-label="A container moving from truck to train to truck">
+  <line x1="10" y1="150" x2="610" y2="150" stroke="#8C9663" stroke-width="2"/>
+  <g stroke="#C9D2A4" stroke-width="2" fill="none"><path d="M200 162h220"/><path d="M200 168h220"/></g>
+  <g><rect x="30" y="92" width="90" height="40" rx="3" fill="#C9D2A4"/><rect x="122" y="104" width="34" height="28" rx="4" fill="#EDEBDD"/><circle cx="52" cy="140" r="9" fill="#22241C"/><circle cx="138" cy="140" r="9" fill="#22241C"/><text x="75" y="117" font-size="11" text-anchor="middle" fill="#3B4620" font-family="Inter" font-weight="700">TRUCK 1</text></g>
+  <g><rect x="215" y="98" width="86" height="40" rx="3" fill="#EDEBDD"/><rect x="305" y="98" width="86" height="40" rx="3" fill="#C9D2A4"/><rect x="200" y="138" width="205" height="8" fill="#8C9663"/><text x="258" y="122" font-size="11" text-anchor="middle" fill="#3B4620" font-family="Inter" font-weight="700">RR · FNR</text><text x="348" y="122" font-size="11" text-anchor="middle" fill="#3B4620" font-family="Inter" font-weight="700">RAKE</text></g>
+  <g><rect x="470" y="92" width="90" height="40" rx="3" fill="#C9D2A4"/><rect x="562" y="104" width="34" height="28" rx="4" fill="#EDEBDD"/><circle cx="492" cy="140" r="9" fill="#22241C"/><circle cx="578" cy="140" r="9" fill="#22241C"/><text x="515" y="117" font-size="11" text-anchor="middle" fill="#3B4620" font-family="Inter" font-weight="700">TRUCK 2</text></g>
+  <g fill="#EDEBDD" font-family="Inter" font-size="12"><text x="75" y="60" text-anchor="middle">First mile</text><text x="303" y="60" text-anchor="middle">Rail leg</text><text x="533" y="60" text-anchor="middle">Last mile</text></g>
+  <g stroke="#EDEBDD" stroke-dasharray="3 4"><line x1="165" y1="56" x2="240" y2="56"/><line x1="368" y1="56" x2="455" y2="56"/></g>
+ </svg>
+ <p class="tiny" style="color:#B7BB9E">Prototype for Relink Logistics and Multimodal Pvt Ltd · sample data</p></section>
+ <section class="lf"><div class="lc"><div><p class="tiny">relink.freightflow.in</p><h1 style="font-size:28px">Sign in</h1><p class="sub">Relink Logistics workspace</p></div>
+ <div class="seg" role="tablist"><button role="tab" class="${lmode==='pw'?'on':''}" data-a="lmode" data-m="pw">Username &amp; password</button><button role="tab" class="${lmode==='otp'?'on':''}" data-a="lmode" data-m="otp">Mobile &amp; OTP</button></div>
+ <form data-f="login" class="card pad" style="display:grid;gap:14px">
+ ${lmode==='pw'?`<label>Username<input name="u" value="neha.kulkarni" autocomplete="username"></label><label>Password<input name="p" type="password" value="demo-pass" autocomplete="current-password"></label><a href="#login" data-a="forgot" class="tiny" style="color:var(--accInk)">Forgot password?</a>`
+ :`<label>Mobile number<input name="m" inputmode="numeric" value="98200 12345"></label>${otpSent?`<label>OTP sent by SMS<input name="o" inputmode="numeric" placeholder="6-digit OTP" value="482916"></label><p class="tiny">Demo OTP 482916 · resend in 0:28 · also available on WhatsApp</p>`:`<button type="button" class="sec" data-a="sendotp">Send OTP</button>`}`}
+ <label>Sign in as (demo)<select name="role">${Object.entries(USERS).map(([k,v])=>`<option value="${k}">${v.role} · ${v.name}</option>`).join('')}</select></label>
+ <button type="submit" ${lmode==='otp'&&!otpSent?'disabled':''}>Sign in</button></form>
+ <p class="tiny">Both sign-in methods can be switched off by the tenant admin.</p></div></section></div>`;
+}
+
+function pTower(){
+ const A=S.bookings.filter(act),E=allExc();
+ const exp=A.filter(b=>{const d=b.ewb.exp-S.now;return d>0&&d<=24*H}).length,win=A.filter(winOpen).length;
+ const st=['road1','terminal','rail','arrived','road2'];
+ const max=Math.max(...st.map(s=>A.filter(b=>b.stage===s).length),1);
+ const winL=A.filter(b=>b.ewb.exp-S.now<36*H).sort((a,b)=>a.ewb.exp-b.ewb.exp);
+ const rx=Object.values(S.rakes).filter(rk=>S.bookings.some(b=>b.rr===rk.key&&(b.stage==='rail')));
+ const extL=S.bookings.flatMap(b=>b.ewb.ext.map(x=>({...x,b}))).filter(x=>x.at<=S.now).sort((a,b)=>b.at-a.at).slice(0,4);
+ return `<div class="ph"><div><h1>Control tower</h1><p class="sub">${wd(S.now)} ${fd(S.now)} · ${A.length} containers in transit · work by exception</p></div><div class="acts"><a class="btn sec" href="#rail">${ic('up',16)}Upload eT-RR</a><a class="btn" href="#new">${ic('plus',16)}New booking</a></div></div>
+ <div class="kpis">
+  <a href="#bookings" data-a="flt" data-s="all" class="card kpi"><b>${A.length}</b><span>Containers in transit</span></a>
+  <a href="#bookings" data-a="flt" data-s="rail" class="card kpi"><b>${A.filter(b=>b.stage==='rail').length}</b><span>On rail now</span></a>
+  <a href="#extend" class="card kpi ${exp?'am':''}"><b>${exp}</b><span>EWB expiring in 24h</span></a>
+  <a href="#extend" class="card kpi"><b>${win}</b><span>Extension windows open</span></a>
+  <a href="#exceptions" class="card kpi ${E.length?'al':''}"><b>${E.length}</b><span>Open exceptions</span></a>
+ </div>
+ <section class="card"><div class="ch"><h2>Where the containers are</h2><span class="tiny">Click a stage to see its containers</span></div>
+ <div class="pipe">${st.map(s=>{const n=A.filter(b=>b.stage===s).length;return `<a href="#bookings" data-a="flt" data-s="${s}"><span class="tiny">${STL[s]}</span><b>${n}</b><span class="bar"><i style="width:${n/max*100}%"></i></span></a>`}).join('')}</div></section>
+ <div class="g2">
+ <section class="card"><div class="ch"><h2>Needs attention</h2><a href="#exceptions" class="tiny strong" style="color:var(--accInk)">All ${E.length} exceptions</a></div>
+ <div class="list">${E.slice(0,6).map(x=>excRow(x,true)).join('')||'<p class="pad tiny">Nothing needs attention.</p>'}</div></section>
+ <section class="card"><div class="ch"><h2>e-Way Bill validity, next 36 hours</h2><a href="#extend" class="tiny strong" style="color:var(--accInk)">Auto-extend</a></div>
+ <div class="list">${winL.map(b=>`<div class="li"><div class="grow"><a href="#b-${b.id}" class="strong num">${fc(b.cont.no)}</a><div class="tiny num">EWB ${fe(b.ewb.no)} · expires ${fdt(b.ewb.exp)}</div></div>${extStatus(b)}</div>`).join('')||'<p class="pad tiny">No EWB expires in the next 36 hours.</p>'}
+ ${extL.length?`<div class="li" style="background:#FBF9F4"><span class="tiny strong">Recent auto-extensions</span></div>${extL.map(x=>`<div class="li"><div class="grow"><span class="num strong">${fc(x.b.cont.no)}</span> <span class="tiny">extended ${fdt(x.at)} from ${esc(x.from)}</span></div><span class="tiny num">till ${fdt(x.newExp)}</span></div>`).join('')}`:''}</div></section>
+ </div>
+ <section class="card"><div class="ch"><h2>Rakes carrying Relink containers</h2><a href="#rail" class="tiny strong" style="color:var(--accInk)">Rail linking</a></div>${rakeTable(rx)}</section>`;
+}
+function excRow(x,compact){
+ const t=ETY[x.ty],b=x.b;
+ return `<div class="li">${compact?'':`<input type="checkbox" data-sel="${esc(x.key)}" ${sel.has(x.key)?'checked':''} aria-label="Select">`}
+ <div class="grow"><div class="fl" style="gap:8px;align-items:center">${bd(t.c,t.t)}${b?`<a href="#b-${b.id}" class="strong num">${fc(b.cont.no)}</a>`:''}<span class="tiny">${dur(S.now-x.since)} old · ${t.o}</span></div><div class="tiny" style="margin-top:3px">${esc(x.d)}</div></div>
+ ${S.res[x.key]?`<span class="tiny">Resolved by ${esc(S.res[x.key].by)} · ${esc(S.res[x.key].note)}</span>`:`<button class="sec sm" data-a="fix" data-k="${esc(x.key)}">${t.fix}</button>`}</div>`;
+}
+function rakeTable(L){
+ if(!L.length)return '<p class="pad tiny">No rakes in motion. Link an RR on the Rail linking page.</p>';
+ return `<div class="scroll"><table><thead><tr><th>RR / FNR</th><th>Route</th><th>Your containers</th><th>Last station</th><th>ETA</th><th>Status</th></tr></thead><tbody>${L.map(rk=>{
+  const ev=rakeEv(rk),l=ev[ev.length-1],arr=S.now>=rk.eta,mine=S.bookings.filter(b=>b.rr===rk.key);
+  return `<tr class="click" data-a="rk" data-k="${rk.key}"><td><span class="strong num">RR ${rk.rr}</span><div class="tiny num">FNR ${rk.fnr}</div></td><td>${esc(rk.o)} → ${esc(rk.d)}<div class="tiny">${rk.km} km · ${rk.wagons} wagons</div></td><td class="num">${mine.length}</td><td>${l?esc(l.stn):'—'}<div class="tiny">${l?esc(l.ev)+' '+fdt(l.at):''}</div></td><td class="num">${fdt(rk.eta)}</td><td>${arr?bd('g','Arrived'):bd('o','Running')}</td></tr>
+  ${rkOpen===rk.key?`<tr><td colspan="6" style="background:#FBF9F4"><div class="tiny strong" style="margin-bottom:6px">Station events for FNR ${rk.fnr} (mock feed, stored as received; older events never overwrite newer ones)</div>${ev.map(e=>`<div class="num tiny">${fdt(e.at)} · ${esc(e.ev)} ${esc(e.stn)}</div>`).join('')}<div class="tiny" style="margin-top:6px">Containers: ${mine.map(b=>`<a href="#b-${b.id}">${fc(b.cont.no)}</a>`).join(', ')}</div></td></tr>`:''}`}).join('')}</tbody></table></div>`;
+}
+function extStatus(b){
+ const s=ewbSt(b);
+ if(!act(b))return bd('n','Closed');
+ if(s.k==='lapsed')return bd('r','Lapsed · window missed');
+ if(winOpen(b))return b.ewb.auto?bd('o','Queued · next run '+tm(Math.ceil(S.now/(15*MIN))*15*MIN)):bd('r','Auto off · act now');
+ if(b.ewb.exp-8*H>S.now)return b.ewb.auto?bd('n','Window opens '+fdt(b.ewb.exp-8*H)):bd('a','Auto off');
+ return bd('n','—');
+}
+
+function match(b){if(!q)return true;const h=[b.id,b.cont.no,b.ewb.no,b.lr.no,b.t1.no,b.t2&&b.t2.no,b.consignor.name,b.consignee.name,b.inv.no,rakeOf(b)&&rakeOf(b).rr,rakeOf(b)&&rakeOf(b).fnr,b.o,b.d].join(' ').toLowerCase();const n=q.toLowerCase();return h.includes(n)||h.replace(/\s/g,'').includes(n.replace(/\s/g,''))}
+function pBookings(){
+ const fs=[['all','All'],['road1','First mile'],['terminal','Origin terminal'],['rail','On rail'],['arrived','Destination terminal'],['road2','Last mile'],['delivered','Delivered']];
+ const base=S.bookings.filter(match);
+ const L=base.filter(b=>stF==='all'||b.stage===stF);
+ return `<div class="ph"><div><h1>Bookings</h1><p class="sub">One booking per container: invoice, EWB, LR (road) and RR (rail)${q?` · search “${esc(q)}” <a href="#bookings" data-a="clearq">clear</a>`:''}</p></div><div class="acts"><a class="btn" href="#new">${ic('plus',16)}New booking</a></div></div>
+ <div class="fl">${fs.map(([k,t])=>`<button class="pill ${stF===k?'on':''}" data-a="flt" data-s="${k}">${t} <span class="num">${base.filter(b=>k==='all'||b.stage===k).length}</span></button>`).join('')}</div>
+ <section class="card scroll"><table><thead><tr><th>Container</th><th>Route</th><th>Stage</th><th>e-Way Bill</th><th>LR (road)</th><th>RR / FNR (rail)</th></tr></thead><tbody>
+ ${L.map(b=>{const rk=rakeOf(b);return `<tr class="click" data-a="open" data-id="${b.id}"><td><span class="strong num">${fc(b.cont.no)}</span><div class="tiny num">${b.cont.size}ft · ${b.id}</div></td><td>${esc(b.o)} → ${esc(b.d)}<div class="tiny">${esc(b.consignor.name)}</div></td><td>${legs(b)}<div class="tiny">${esc(stageText(b))}</div></td><td><div class="num">${fe(b.ewb.no)}</div>${ewbBd(b)}</td><td class="num">${b.lr.no}<div class="tiny">v${lastRev(b)}</div></td><td>${rk?`<span class="num">RR ${rk.rr}</span><div class="tiny num">FNR ${rk.fnr}</div>`:'<span class="tiny">Not linked yet</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="tiny">No bookings match.</td></tr>'}
+ </tbody></table></section>`;
+}
+
+function pNew(){
+ const d=nb.data;
+ return `<div class="ph"><div><a href="#bookings" class="tiny">${ic('back',12)} Bookings</a><h1>New booking</h1><p class="sub">Start with the e-Way Bill. FreightFlow fetches it and checks that Relink is the transporter.</p></div></div>
+ <section class="card"><div class="ch"><h2>1 · e-Way Bill</h2>${nb.st==='ok'?bd('g','Relink is the transporter'):nb.st==='blocked'?bd('r','Blocked'):''}</div>
+ <form data-f="fetch" class="pad" style="display:grid;gap:12px"><div class="fl" style="align-items:flex-end"><label style="flex:1 1 260px">EWB number (12 digits)<input name="ewb" inputmode="numeric" value="${esc(nb.ewb||'')}" placeholder="e.g. 6122 2503 1188"></label><button type="submit" ${nb.st==='loading'?'disabled':''}>${nb.st==='loading'?'Fetching from GSP…':'Fetch e-Way Bill'}</button></div>
+ <div class="fl tiny" style="align-items:center">Demo numbers: <button type="button" class="pill" data-a="demoewb" data-n="612225031188">6122 2503 1188 · Relink assigned</button><button type="button" class="pill" data-a="demoewb" data-n="612225034410">6122 2503 4410 · other transporter</button></div>
+ ${nb.err?`<p class="err">${esc(nb.err)}</p>`:''}</form>
+ ${nb.st==='blocked'?`<div style="padding:0 18px 18px"><div class="note r">${ic('alert')}<div><b>Relink is not the assigned transporter on this e-Way Bill.</b><br>The EWB names ${esc(d.tr)} as transporter. FreightFlow cannot update Part B for this EWB, so the booking cannot go ahead. Ask the consignor (${esc(d.consignor.name)}) to assign GSTIN ${RELINK.gstin} on the EWB portal, then fetch again.</div></div></div>`:''}
+ ${d?`<div style="padding:0 18px 18px"><div class="kv">${[['Consignor',d.consignor.name+' · '+d.consignor.city],['Consignee',d.consignee.name+' · '+d.consignee.city],['Invoice',d.inv.no+' · '+inr(d.inv.val)],['Goods',d.goods+' · HSN '+d.hsn],['Distance',d.km+' km'],['Generated',fdt(d.gen)],['Valid until',fdt(d.exp)],['Transporter',d.tr]].map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div></div>`:''}
+ </section>
+ ${nb.st==='ok'?`<form data-f="create" class="card"><div class="ch"><h2>2 · Container, route and first-mile truck</h2><span class="tiny">Booking No. is assigned on save</span></div>
+ <div class="pad" style="display:grid;gap:18px">
+ <div class="fg"><label>Container number<input name="cont" placeholder="ABCU1234567" value="${esc(nb.cont||'')}" style="text-transform:uppercase"></label><label>Size<select name="size"><option>40</option><option>20</option></select></label><label>Seal number<input name="seal" placeholder="Seal"></label><label>Gross weight (t)<input name="wt" inputmode="decimal" value="21.5"></label></div>
+ <div class="fg"><label>Origin terminal<select name="o">${TERMS.map(t=>`<option ${t===d.o?'selected':''}>${t}</option>`).join('')}</select></label><label>Destination terminal<select name="d">${TERMS.map(t=>`<option ${t===d.d?'selected':''}>${t}</option>`).join('')}</select></label><label>Payment mode<select name="pay"><option>PAID</option><option>TO PAY</option><option>BILLING</option></select></label></div>
+ <div><h3 style="margin-bottom:8px">Freight (shown on the LR as one all-in amount, with an optional leg split)</h3><div class="fg"><label>First mile ₹<input name="cfm" inputmode="numeric" value="${d.ch.fm}"></label><label>Rail ₹<input name="crail" inputmode="numeric" value="${d.ch.rail}"></label><label>Last mile ₹<input name="clm" inputmode="numeric" value="${d.ch.lm}"></label><label>All-in door to door<input disabled value="${inr(d.ch.fm+d.ch.rail+d.ch.lm)}"></label></div></div>
+ <div><h3 style="margin-bottom:8px">First-mile truck</h3><div class="fg"><label>Vehicle number<input name="tno" placeholder="MH 04 AB 1234" style="text-transform:uppercase"></label><label>Driver name<input name="drv"></label><label>Driver mobile<input name="mob" inputmode="numeric"></label></div></div>
+ <div class="note o">${ic('check')}<div>On save, FreightFlow issues <b>LR v1.0</b> with a QR code and files <b>EWB Part B</b> with this truck through the GSP, before the truck leaves the consignor.</div></div>
+ <p class="err" id="cerr"></p>
+ <div class="acts"><button type="submit">Create booking and issue LR</button><button type="button" class="sec" data-a="nbreset">Start over</button></div></div></form>`:''}`;
+}
+
+function pDetail(id){
+ const b=S.bookings.find(x=>x.id===id);if(!b)return `<p>Booking not found. <a href="#bookings">Back to bookings</a></p>`;
+ const rk=rakeOf(b),i=STAGES.indexOf(b.stage),x=expB(b),lb=lastB(b),gap=x&&(lb.mode!==x.mode||lb.ref!==x.ref);
+ const nx={road1:['gatein','Record gate-in at '+b.o],terminal:['linkrr','Link RR / FNR'],rail:['arrive','Record arrival at '+b.d],arrived:['truck2','Add last-mile truck'],road2:['deliver','Mark delivered']}[b.stage];
+ const stp=(k,lbl,icn,v,t)=>{const j=STAGES.indexOf(k);return `<div class="st ${i>j||b.stage==='delivered'?'d':i===j?'c':''}"><div class="k">${ic(icn,14)}${lbl}</div><div class="v">${v}</div><div class="t">${t}</div></div>`};
+ const dw=dwellStart(b);
+ const lastRk=rk?rakeEv(rk).pop():null;
+ return `<div class="ph"><div><a href="#bookings" class="tiny">${ic('back',12)} Bookings</a>
+ <h1 class="num">${fc(b.cont.no)} <span class="tiny" style="font-size:14px;font-weight:500">${b.cont.size}ft · ${esc(b.goods)}</span></h1>
+ <p class="sub">${esc(b.consignor.name)} → ${esc(b.consignee.name)} · ${esc(b.oc)} to ${esc(b.dc)} · <span class="tiny">${b.id}</span></p></div>
+ <div class="acts"><a class="btn sec" href="#track-${b.id}">${ic('link',16)}Customer view</a><a class="btn sec" href="#lr-${b.id}">${ic('doc',16)}View LR</a>${nx?`<button data-a="${nx[0]}" data-id="${b.id}">${esc(nx[1])}</button>`:''}</div></div>
+ ${b.note?`<div class="note o">${ic('flag')}<div>${esc(b.note)}</div></div>`:''}
+ <div class="chips">
+  <div class="chip"><small>Invoice</small><b class="num">${esc(b.inv.no)}</b><span class="tiny">${inr(b.inv.val)}</span></div>
+  <div class="chip"><small>e-Way Bill</small><b class="num">${fe(b.ewb.no)}</b><span>${ewbBd(b)}</span></div>
+  <div class="chip"><small>LR · road legs</small><b class="num">${b.lr.no}</b><span class="tiny">v${lastRev(b)}${b.lr.revs.length>1?' · v1.0 superseded':''}</span></div>
+  <div class="chip"><small>RR / FNR · rail leg</small><b class="num">${rk?'RR '+rk.rr:'Not linked yet'}</b><span class="tiny num">${rk?'FNR '+rk.fnr+' · '+esc(b.rrSrc):'Link when the eT-RR arrives'}</span></div>
+ </div>
+ <section class="card" style="overflow:hidden"><div class="jr">
+  ${stp('road1','First mile','truck',esc(b.t1.no),`${esc(b.t1.drv)} · left ${fdt(b.created+30*MIN)}`)}
+  ${stp('terminal','Origin terminal','box',esc(b.o),b.gi?`Gate-in ${fdt(b.gi)}`+(b.stage==='terminal'?` · dwell ${dur(S.now-b.gi)} of ${S.set.free}h free`:''):'Awaiting gate-in')}
+  ${stp('rail','Rail','rail',rk?'RR '+rk.rr:'Not linked',rk?(b.stage==='rail'?`At ${esc(lastRk?lastRk.stn:rk.o)} · ETA ${fdt(rk.eta)}`:`${esc(rk.o)} → ${esc(rk.d)}`):'RR and FNR from eT-RR')}
+  ${stp('arrived','Destination terminal','box',esc(b.d),b.arr?`Arrived ${fdt(b.arr)}`+(b.stage==='arrived'?` · dwell ${dur(S.now-b.arr)}`:''):'—')}
+  ${stp('road2','Last mile','truck',b.t2?esc(b.t2.no):'Truck not added',b.go?`Gate-out ${fdt(b.go)}`:'Added before gate-out')}
+  ${stp('delivered','Delivered','check',b.del?fdt(b.del.at):'—',b.del?'POD received':esc(b.dc))}
+ </div></section>
+ ${act(b)?`<section class="card cmp"><div><small class="tiny">Container is actually on</small><div class="strong">${x.mode} · ${esc(x.ref)}</div><div class="tiny">${esc(curPlace(b))}</div></div>
+ <div class="eq ${gap?'r':'g'}">${ic(gap?'x':'check',16)}</div>
+ <div><small class="tiny">EWB Part B shows</small><div class="strong">${lb.mode} · ${esc(lb.ref)}</div><div class="tiny">Last recorded place ${esc(lb.place)} · ${fdt(lb.at)}</div></div>
+ <div>${gap?`<button class="red" data-a="fixgap" data-id="${b.id}">File Part B now</button>`:bd('g','In step')}</div></section>`:''}
+ <section class="card"><div class="tabs" role="tablist">${[['ewb','e-Way Bill'],['lr','LR'],['rail','Rail'],['loc','Daily location'],['ch','Charges'],['au','Audit']].map(([k,t])=>`<button role="tab" class="${tab===k?'on':''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>
+ ${dTab(b)}</section>`;
+}
+function dTab(b){
+ const e=b.ewb,rk=rakeOf(b);
+ if(tab==='ewb'){const s=ewbSt(b);return `<div class="pad" style="display:grid;gap:18px">
+  <div class="g3"><div class="card pad" style="background:#FBF9F4"><small class="tiny">Valid until</small><div class="strong" style="font-size:22px">${fdt(e.exp)}</div>${bd(s.c,s.t)}<div class="tiny" style="margin-top:8px">Extension window ${fdt(e.exp-8*H)} to ${fdt(e.exp+8*H)}</div></div>
+  <div class="card pad" style="background:#FBF9F4;display:grid;gap:8px"><div class="fl" style="justify-content:space-between;align-items:center"><span class="strong">Auto-extend</span><input type="checkbox" class="sw" data-a="auto" data-id="${b.id}" ${e.auto?'checked':''} aria-label="Auto-extend" ${act(b)?'':'disabled'}></div><p class="tiny">Files inside the 8-hour window from the container's real location, with remaining distance. Never twice for the same expiry.</p>${act(b)&&winOpen(b)?`<button class="sm" data-a="extnow" data-id="${b.id}">Extend now</button>`:''}</div>
+  <div class="card pad" style="background:#FBF9F4"><small class="tiny">Remaining distance</small><div class="strong" style="font-size:22px">${remKm(b)} km</div><p class="tiny">New validity on extension: 1 day per 200 km, at least 1 day. Extensions so far: ${e.ext.length}</p></div></div>
+  <div class="kv">${[['Generated',fdt(e.gen)],['Distance (Part A)',e.km+' km'],['Consignor',b.consignor.name+' · '+b.consignor.gstin],['Consignee',b.consignee.name+' · '+b.consignee.gstin],['Transporter','Relink · '+RELINK.gstin],['Invoice',b.inv.no+' · '+inr(b.inv.val)]].map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+  <div><h3 style="margin-bottom:8px">Part B history</h3><div class="card scroll"><table><thead><tr><th>Filed</th><th>Mode</th><th>Vehicle / RR</th><th>From place</th><th>GSP ack</th></tr></thead><tbody>${e.partB.map(p=>`<tr><td class="num">${fdt(p.at)}</td><td>${bd(p.mode==='Rail'?'o':'n',p.mode)}</td><td class="num strong">${esc(p.ref)}</td><td>${esc(p.place)}</td><td class="num tiny">${p.ack}</td></tr>`).join('')}</tbody></table></div></div>
+  <div><h3 style="margin-bottom:8px">Extension log</h3>${e.ext.length?`<div class="card scroll"><table><thead><tr><th>Filed</th><th>From place</th><th>Remaining</th><th>New validity</th><th>Filed by</th><th>Ref</th></tr></thead><tbody>${e.ext.slice().reverse().map(x=>`<tr><td class="num">${fdt(x.at)}</td><td>${esc(x.from)}</td><td class="num">${x.km} km</td><td class="num">${fdt(x.newExp)}</td><td>${esc(x.by)}</td><td class="num tiny">${x.ref}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tiny">No extensions yet.</p>'}</div></div>`}
+ if(tab==='lr')return `<div class="pad" style="display:grid;gap:12px"><p class="tiny">The LR covers the two road legs. It is never edited in place: changes create a new revision and the LR number stays the same.</p>
+  <div class="card scroll"><table><thead><tr><th>Revision</th><th>Issued</th><th>Change</th><th>Status</th><th></th></tr></thead><tbody>${b.lr.revs.slice().reverse().map((r,i)=>`<tr><td class="strong">v${r.v}</td><td class="num">${fdt(r.at)}</td><td>${esc(r.note)}</td><td>${i===0?bd('g','Current'):bd('n','Superseded')}</td><td><a href="#lr-${b.id}" data-a="lrrev" data-v="${r.v}">View</a></td></tr>`).join('')}</tbody></table></div></div>`;
+ if(tab==='rail'){if(!rk)return `<div class="pad" style="display:grid;gap:12px;justify-items:start"><p>No RR linked yet. Link it from the eT-RR PDF or enter RR and FNR by hand.</p><div class="acts"><a class="btn sec" href="#rail">${ic('up',16)}Upload eT-RR</a>${b.stage==='terminal'?`<button data-a="linkrr" data-id="${b.id}">Enter RR / FNR</button>`:''}</div></div>`;
+  const ev=rakeEv(rk);return `<div class="pad" style="display:grid;gap:16px"><div class="kv">${[['RR number',rk.rr],['FNR',rk.fnr],['Route',rk.o+' → '+rk.d],['Rail distance',rk.km+' km'],['Rake',rk.wagons+' wagons · '+rk.wt+' t'],['Linked',fdt(b.rrAt)+' · '+b.rrSrc],['ETA destination',fdt(rk.eta)]].map(([k,v])=>`<div><small>${k}</small><b class="num">${esc(v)}</b></div>`).join('')}</div>
+  ${b.rrAlert?`<div class="note r">${ic('alert')}<div><b>RR portal alert.</b> The EWB portal read-back says this RR number was not found in railway records for this date. A success response from the API is not proof the RR was accepted. Check the RR on the eT-RR and confirm.</div></div>`:''}
+  <div><h3>FNR station events <span class="tiny">(mock rail feed)</span></h3><div class="tl">${ev.slice().reverse().map((x,j)=>`<div class="ti"><span class="tiny num">${fdt(x.at)}</span><span class="dot ${j?'f':''}"></span><span><b class="strong">${esc(x.ev)}</b> ${esc(x.stn)}</span></div>`).join('')}</div></div></div>`}
+ if(tab==='loc'){
+  const evs=allEv(b),days=[];const start=Math.max(sod(b.created),sod(S.now)-6*DAY);
+  for(let d=sod(S.now);d>=start;d-=DAY){const end=d+DAY-1,last=evs.filter(x=>x.at<=end).pop();if(!last)continue;const same=sod(last.at)===d;const pend=d===sod(S.now)&&S.now<d+21*H;
+   const conf={'Terminal EDI':'High','Rail feed (mock)':'Good','Ops':'Medium'}[last.src]||'Low';
+   const pbl=b.ewb.partB.filter(p=>p.at<=end).pop();
+   days.push(`<tr><td class="num">${dt(d)}${pend?'<div class="tiny">Snapshot at 21:00</div>':''}</td><td>${esc(last.place)}<div class="tiny">${same?esc(last.text):'No movement · no fresh event, carried from '+fdt(last.at)}</div></td><td>${esc(last.src)}</td><td>${bd(conf==='High'?'g':conf==='Good'?'o':'n',conf)}</td><td>${pbl?esc(pbl.mode+' · '+pbl.place):'—'}</td></tr>`)}
+  return `<div class="pad" style="display:grid;gap:12px"><p class="tiny">One authoritative location per container per day (IST), committed at 21:00. Source precedence: terminal EDI, then rail feed, then ops entry, then customer claims. The EWB's last recorded place is shown alongside.</p>
+  <div class="card scroll"><table><thead><tr><th>Day</th><th>Location</th><th>Source</th><th>Confidence</th><th>EWB Part B place</th></tr></thead><tbody>${days.join('')}</tbody></table></div>
+  <h3>All events</h3><div class="tl">${evs.slice().reverse().map((x,j)=>`<div class="ti"><span class="tiny num">${fdt(x.at)}</span><span class="dot ${j?'f':''}"></span><span>${esc(x.text)}<div class="tiny">${esc(x.place)} · ${esc(x.src)}</div></span></div>`).join('')}</div></div>`}
+ if(tab==='ch'){const c=b.ch,dw=dwellStart(b),over=dw?Math.max(0,(S.now-dw)/H-S.set.free):0,gr=Math.ceil(over/24)*S.set.ground;
+  return `<div class="pad" style="display:grid;gap:14px"><div class="g3"><div class="card pad" style="background:#FBF9F4"><small class="tiny">All-in door to door (on LR)</small><div class="strong" style="font-size:24px">${inr(c.fm+c.rail+c.lm)}</div><span class="tiny">Payment mode ${b.pay}</span></div>
+  <div class="card pad" style="background:#FBF9F4"><small class="tiny">Ground rent accruing</small><div class="strong" style="font-size:24px">${inr(gr)}</div><span class="tiny">${over?Math.round(over)+'h beyond free time':'Within free time'} · assumed ${inr(S.set.ground)}/day</span></div></div>
+  <div class="card scroll"><table><thead><tr><th>Leg</th><th>Allocation</th><th>Share</th></tr></thead><tbody>${[['First mile (road)',c.fm],['Rail',c.rail],['Last mile (road)',c.lm]].map(([k,v])=>`<tr><td>${k}</td><td class="num">${inr(v)}</td><td><div class="wb" style="min-width:120px"><div class="w" style="left:0;width:${v/(c.fm+c.rail+c.lm)*100}%;background:var(--acc)"></div></div></td></tr>`).join('')}</tbody></table></div><p class="tiny">Leg split is for internal costing; the LR can show it as an optional breakdown.</p></div>`}
+ const A=S.audit.filter(a=>a.ref===b.id&&a.at<=S.now).sort((a,c)=>c.at-a.at);
+ return `<div class="scroll">${auditTable(A)}</div>`;
+}
+function auditTable(A){return `<table><thead><tr><th>Time</th><th>Action</th><th>By</th><th>Request</th><th>Response</th></tr></thead><tbody>${A.map(a=>`<tr><td class="num" style="white-space:nowrap">${fdt(a.at)}</td><td class="strong">${esc(a.act)}${a.ref?`<div class="tiny"><a href="#b-${a.ref}">${a.ref}</a></div>`:''}</td><td>${esc(a.user)}</td><td class="tiny num">${esc(a.req)}</td><td class="tiny">${a.code?bd(a.code==='NOT-ASSIGNED'||a.code==='RR-ALERT'?'r':'a',a.code)+' ':''}${esc(a.res)}</td></tr>`).join('')||'<tr><td colspan="5" class="tiny">No entries.</td></tr>'}</tbody></table>`}
+
+function pRail(){
+ const open=S.bookings.filter(b=>b.stage==='terminal');
+ const rx=Object.values(S.rakes).filter(rk=>S.bookings.some(b=>b.rr===rk.key&&['rail','arrived'].includes(b.stage)));
+ return `<div class="ph"><div><h1>Rail linking</h1><p class="sub">Link each Relink container to its RR and FNR, then track the rake. Other customers' containers on the same rake are ignored.</p></div></div>
+ <div class="g2">
+ <section class="card"><div class="ch"><h2>Upload eT-RR</h2><span class="tiny">PDF from the railway</span></div><div class="pad" style="display:grid;gap:14px">${railUpload()}</div></section>
+ <section class="card"><div class="ch"><h2>Enter RR and FNR by hand</h2><span class="tiny">When the eT-RR has not arrived yet</span></div>
+ <form data-f="manual" class="pad" style="display:grid;gap:12px">
+ <label>Container at origin terminal<select name="bid">${open.map(b=>`<option value="${b.id}">${fc(b.cont.no)} · ${esc(b.o)} → ${esc(b.d)}</option>`).join('')||'<option value="">No containers waiting at a terminal</option>'}</select></label>
+ <label>Booking type<select name="ty"><option value="fois">FOIS / leased wagon (RR exactly as printed)</option><option value="pms">PMS parcel (P + station code + RR)</option></select></label>
+ <div class="fg"><label>RR number<input name="rr" placeholder="282000012" inputmode="numeric"></label><label>FNR<input name="fnr" placeholder="26121130851" inputmode="numeric"></label></div>
+ <p class="tiny">RR: 9 digits for FOIS, or a PMS format such as PNZM2020-307306. FNR: 11 digits. When live rail feeds are connected, the RR and FNR will also be checked against them.</p>
+ <p class="err" id="merr2"></p><div><button type="submit" ${open.length?'':'disabled'}>Link and file Part B (rail)</button></div></form></section>
+ </div>
+ <section class="card"><div class="ch"><h2>Rakes being tracked by FNR</h2><span class="tiny">Mock feed now · FOIS / ULIP later</span></div>${rakeTable(rx)}</section>`;
+}
+const SAMPLE={rr:'282000012',fnr:'26121130851',o:'DLIB',d:'MLGC',date:T(2026,12,16,11,20),wagons:48,wt:'599.74',km:564};
+function sampleList(){
+ const mine=S.bookings.filter(b=>b.r==='A'&&(b.stage==='terminal'||b.rr==='SAMPLE')).map(b=>b.cont.no);
+ const s0=seed;seed=99;const others=[];while(others.length+mine.length<92)others.push(contNo());seed=s0;
+ return {mine,others};
+}
+function railUpload(){
+ if(rl.st==='idle')return `<label class="drop" id="drop">${ic('up',28)}<span class="strong">Drop the eT-RR PDF here or choose a file</span><span class="tiny">FreightFlow reads the RR, FNR, stations, wagons, weight and container list</span><input type="file" accept="application/pdf" data-a="file" style="max-width:260px"></label><button class="sec" data-a="sample">Use Relink's sample eT-RR (RR 282000012)</button>`;
+ if(rl.st==='parsing')return `<div style="display:grid;gap:10px"><span class="strong">${esc(rl.msg)}</span><div class="prog"><i style="width:${rl.p}%"></i></div><span class="tiny">${esc(rl.file)}</span></div>`;
+ const {mine,others}=sampleList();
+ const M=S.bookings.filter(b=>mine.includes(b.cont.no));
+ const todo=M.filter(b=>b.stage==='terminal');
+ return `<div class="kv">${[['RR number',SAMPLE.rr],['FNR',SAMPLE.fnr],['From → to',SAMPLE.o+' → '+SAMPLE.d],['RR date',fdt(SAMPLE.date)],['Rake',SAMPLE.wagons+' wagons · '+SAMPLE.wt+' t'],['Distance',SAMPLE.km+' km'],['Containers on rake',mine.length+others.length]].map(([k,v])=>`<div><small>${k}</small><b class="num">${esc(v)}</b></div>`).join('')}</div>
+ <div class="note ${todo.length?'g':'o'}">${ic('check')}<div><b>${M.length} of your containers found on this rake.</b> ${others.length} other containers ignored. ${todo.length?todo.length+' ready to link.':'All already linked.'}</div></div>
+ <div class="card scroll"><table><thead><tr><th></th><th>Container</th><th>EWB</th><th>Status</th></tr></thead><tbody>${M.map(b=>`<tr><td>${b.stage==='terminal'?`<input type="checkbox" checked data-rl="${b.id}" aria-label="Link ${fc(b.cont.no)}">`:''}</td><td class="num strong">${fc(b.cont.no)}<div class="tiny nw">${b.id}</div></td><td class="num">${fe(b.ewb.no)}</td><td>${b.stage==='terminal'?bd('a','Will link + file Part B rail'):bd('g','Linked')}</td></tr>`).join('')}</tbody></table></div>
+ <details><summary class="tiny" style="cursor:pointer">Show the ${others.length} ignored containers</summary><p class="tiny num" style="margin-top:6px">${others.map(fc).join(' · ')}</p></details>
+ <div class="acts">${todo.length?`<button data-a="linkall">Link ${todo.length} containers and file Part B</button>`:''}<button class="sec" data-a="rlreset">Upload another</button></div>`;
+}
+
+function pExceptions(){
+ const all=allExc(showRes),L=all.filter(x=>exF==='all'||x.ty===exF),open=allExc();
+ return `<div class="ph"><div><h1>Exceptions</h1><p class="sub">Work by exception. Each item has an owner, an age and one action. Select several to resolve in bulk.</p></div><label class="fl" style="align-items:center;font-size:14px"><input type="checkbox" data-a="showres" ${showRes?'checked':''}> Show resolved</label></div>
+ <div class="fl"><button class="pill ${exF==='all'?'on':''}" data-a="exf" data-t="all">All <span class="num">${open.length}</span></button>${ORDER.map(k=>`<button class="pill ${exF===k?'on':''}" data-a="exf" data-t="${k}">${ETY[k].t} <span class="num">${open.filter(x=>x.ty===k).length}</span></button>`).join('')}</div>
+ <section class="card"><div class="li" style="background:#FBF9F4"><input type="checkbox" data-a="selall" aria-label="Select all" ${L.length&&L.every(x=>sel.has(x.key))?'checked':''}><span class="tiny strong grow">${L.length} exception${L.length===1?'':'s'}</span></div>
+ <div class="list">${L.map(x=>excRow(x,false)).join('')||'<p class="pad tiny">Nothing here. All clear.</p>'}</div></section>
+ ${sel.size?`<div class="bulk"><span class="strong" style="color:#fff">${sel.size} selected</span><span class="tiny" style="color:#D6D8C4;flex:1">Fixable items are fixed (Part B filed, EWB extended); others are marked resolved with your note.</span><button class="sec" data-a="selnone">Clear</button><button data-a="bulk">Resolve selected</button></div>`:''}`;
+}
+
+function pExtend(){
+ const A=S.bookings.filter(act).sort((a,b)=>a.ewb.exp-b.ewb.exp);
+ const s0=S.now-12*H,s1=S.now+48*H,pos=t=>Math.max(0,Math.min(100,(t-s0)/(s1-s0)*100));
+ const log=S.bookings.flatMap(b=>b.ewb.ext.map(x=>({...x,b}))).filter(x=>x.at<=S.now).sort((a,b)=>b.at-a.at).slice(0,12);
+ return `<div class="ph"><div><h1>Auto-extend</h1><p class="sub">Extensions are filed automatically between 8 hours before and 8 hours after expiry, from the container's real location. Runs every 15 minutes in IST.</p></div><div class="acts"><button class="sec" data-a="run">Run scheduler now</button><button class="sec" data-a="adv" data-h="1">Advance 1 hour</button><button data-a="adv" data-h="8">Advance 8 hours</button></div></div>
+ <div class="note o">${ic('clock')}<div>Example: an EWB expiring at 23:59 can be extended from 15:59 that day until 07:59 the next morning. FreightFlow never files outside the window and never files twice for the same expiry. Switch auto-extend off for a booking and an open window becomes a critical exception.</div></div>
+ <section class="card scroll"><table><thead><tr><th>Container</th><th>Expires</th><th style="min-width:200px">Window <span class="tiny">(−12h to +48h, black = now, red = expiry)</span></th><th>Status</th><th>Auto</th></tr></thead><tbody>
+ ${A.map(b=>{const x=b.ewb.exp;return `<tr><td><a href="#b-${b.id}" class="strong num">${fc(b.cont.no)}</a><div class="tiny num">EWB ${fe(b.ewb.no)}</div></td><td class="num">${fdt(x)}<div class="tiny">${esc(STL[b.stage])}</div></td>
+ <td><div class="wb"><div class="w" style="left:${pos(x-8*H)}%;width:${pos(x+8*H)-pos(x-8*H)}%"></div>${x>=s0&&x<=s1?`<div class="x" style="left:${pos(x)}%"></div>`:''}<div class="nw" style="left:${pos(S.now)}%"></div></div></td>
+ <td>${extStatus(b)}</td><td><input type="checkbox" class="sw" data-a="auto" data-id="${b.id}" ${b.ewb.auto?'checked':''} aria-label="Auto-extend for ${fc(b.cont.no)}"></td></tr>`}).join('')}</tbody></table></section>
+ <section class="card"><div class="ch"><h2>Extension log</h2><span class="tiny">Latest ${log.length}</span></div><div class="scroll"><table><thead><tr><th>Filed</th><th>Container</th><th>From place</th><th>Remaining</th><th>New validity</th><th>Filed by</th><th>Ref</th></tr></thead><tbody>${log.map(x=>`<tr><td class="num">${fdt(x.at)}</td><td><a href="#b-${x.b.id}" class="num">${fc(x.b.cont.no)}</a></td><td>${esc(x.from)}</td><td class="num">${x.km} km</td><td class="num">${fdt(x.newExp)}</td><td>${esc(x.by)}</td><td class="num tiny">${x.ref}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
+function pAudit(){
+ const n=aq.toLowerCase();
+ const A=S.audit.filter(a=>a.at<=S.now).filter(a=>!n||[a.act,a.user,a.ref,a.req,a.res,a.code].join(' ').toLowerCase().includes(n)).sort((a,b)=>b.at-a.at).slice(0,200);
+ return `<div class="ph"><div><h1>Audit log</h1><p class="sub">Append-only. Every portal call and ops action, with request, response, error code, user and time.</p></div></div>
+ <div style="max-width:420px"><input id="aq" aria-label="Filter audit log" placeholder="Filter by action, user, booking, code…" value="${esc(aq)}"></div>
+ <section class="card scroll">${auditTable(A)}</section>`;
+}
+
+function pSettings(){
+ const s=S.set;
+ return `<div class="ph"><div><h1>Settings</h1><p class="sub">Tenant settings for Relink Logistics. Platform branding stays FreightFlow; documents carry Relink's identity.</p></div></div>
+ <form data-f="settings" class="g2">
+ <section class="card"><div class="ch"><h2>Numbering and documents</h2></div><div class="pad" style="display:grid;gap:12px">
+ <label>Booking No. format (internal)<input name="bkgFmt" value="${esc(s.bkgFmt)}"></label><p class="tiny">Example: ${'BKG-'+ddmmyy(S.now)+'-0001'} · resets each day</p>
+ <label>LR number format<input name="lrFmt" value="${esc(s.lrFmt)}"></label><p class="tiny">Example: RLM/26-27/MMB/000412 · resets each April, gap-free · to be confirmed with Relink</p>
+ <label>LR terms and conditions<textarea name="terms">${esc(s.terms)}</textarea></label>
+ <div class="fl" style="align-items:center;gap:12px"><div class="mark">RL</div><div><span class="strong">Logo</span><p class="tiny">Not supplied yet. A text wordmark is used.</p></div></div></div></section>
+ <section class="card"><div class="ch"><h2>Operations</h2></div><div class="pad" style="display:grid;gap:12px">
+ <div class="fg"><label>Terminal free time (hours)<input name="free" inputmode="numeric" value="${s.free}"></label><label>Ground rent per day (₹, assumed)<input name="ground" inputmode="numeric" value="${s.ground}"></label></div>
+ <label class="fl" style="align-items:center;justify-content:space-between;display:flex">Auto-extend on for new bookings<input type="checkbox" class="sw" name="auto" ${s.auto?'checked':''}></label>
+ <div class="fg"><label>Customer daily digest at<input name="digest" value="${esc(s.digest)}"></label><label>Alert recipients<input name="alerts" value="${esc(s.alerts)}"></label></div></div></section>
+ <section class="card"><div class="ch"><h2>Sign-in</h2></div><div class="pad" style="display:grid;gap:12px">
+ <label class="fl" style="display:flex;align-items:center;justify-content:space-between">Username and password<input type="checkbox" class="sw" name="pw" ${s.pw?'checked':''}></label>
+ <label class="fl" style="display:flex;align-items:center;justify-content:space-between">Mobile number and OTP (SMS, WhatsApp)<input type="checkbox" class="sw" name="otp" ${s.otp?'checked':''}></label></div></section>
+ <section class="card"><div class="ch"><h2>e-Way Bill filing (GSP)</h2>${bd('a','Sandbox')}</div><div class="pad" style="display:grid;gap:12px">
+ <div class="kv"><div><small>Provider</small><b>${esc(s.gsp)}</b></div><div><small>Transporter GSTIN</small><b>${RELINK.gstin}</b></div><div><small>Credentials</small><b>Stored in the tenant vault (not yet supplied)</b></div></div>
+ <p class="tiny">FreightFlow files every Part B update and extension through the GSP. Relink staff never use the NIC portal directly.</p></div></section>
+ <div class="acts"><button type="submit">Save settings</button></div></form>`;
+}
+
+function pLR(id){
+ const b=S.bookings.find(x=>x.id===id);if(!b)return '<p>Not found.</p>';
+ const cur=lastRev(b),v=lrRev&&b.lr.revs.some(r=>r.v===lrRev)?lrRev:cur,sup=v!==cur,rk=rakeOf(b),c=b.ch,tot=c.fm+c.rail+c.lm;
+ const t2=v==='1.0'?null:b.t2;
+ return `<div class="ph"><div><a href="#b-${b.id}" class="tiny">${ic('back',12)} ${fc(b.cont.no)}</a><h1>Lorry receipt</h1><p class="sub">${b.lr.no} · road legs of this booking</p></div>
+ <div class="acts">${b.lr.revs.map(r=>`<button class="pill ${r.v===v?'on':''}" data-a="lrv" data-v="${r.v}">v${r.v}</button>`).join('')}<button class="sec" data-a="copytrack" data-id="${b.id}">Copy tracking link</button></div></div>
+ <article class="paper">${sup?'<div class="stamp">SUPERSEDED</div>':''}
+ <div class="lrh"><div style="display:flex;gap:12px;align-items:center"><div class="mark" style="width:46px;height:46px;font-size:16px">RL</div><div><div style="font-size:17px;font-weight:700;color:#111">${RELINK.name}</div><div class="tiny">GSTIN ${RELINK.gstin} · Mumbai, Maharashtra</div></div></div>
+ <div style="text-align:right"><div style="font-weight:700;font-size:15px">LORRY RECEIPT</div><div class="num">${b.lr.no}</div><div class="tiny">Rev v${v} · ${fd(b.lr.revs.find(r=>r.v===v).at)} · Consignor copy</div></div></div>
+ <div class="lrg"><div class="box"><small>CONSIGNOR</small><b>${esc(b.consignor.name)}</b><br>${esc(b.consignor.city)}<br>GSTIN ${esc(b.consignor.gstin)}</div><div class="box"><small>CONSIGNEE</small><b>${esc(b.consignee.name)}</b><br>${esc(b.consignee.city)}<br>GSTIN ${esc(b.consignee.gstin)}</div>
+ <div class="box" style="display:flex;gap:12px;justify-content:space-between"><div><small>TRACK THIS CONSIGNMENT</small>Scan for status, current leg and EWB validity.<br><span class="tiny">relink.freightflow.in/t/${b.id.slice(-4)}${b.ewb.no.slice(-4)}</span></div><div class="qr" data-q="https://relink.freightflow.in/t/${b.id.slice(-4)}${b.ewb.no.slice(-4)}"></div></div></div>
+ <table><thead><tr><th colspan="4">Journey plan</th></tr></thead><tbody>
+ <tr><td><b>First mile (road)</b></td><td>${esc(b.oc)} → ${esc(b.o)}</td><td>Truck ${esc(b.t1.no)}</td><td>Driver ${esc(b.t1.drv)} · ${esc(b.t1.mob)}</td></tr>
+ <tr><td><b>Rail (reference)</b></td><td>${esc(b.o)} → ${esc(b.d)}</td><td colspan="2">${rk?`RR ${rk.rr} · FNR ${rk.fnr}`:'RR to be linked'} · carried under the railway's RR</td></tr>
+ <tr><td><b>Last mile (road)</b></td><td>${esc(b.d)} → ${esc(b.dc)}</td><td>${t2?'Truck '+esc(t2.no):'Truck to be added (revision)'}</td><td>${t2?'Driver '+esc(t2.drv)+' · '+esc(t2.mob):''}</td></tr></tbody></table>
+ <div class="lrg"><div class="box"><small>E-WAY BILL</small><b class="num">${fe(b.ewb.no)}</b><br>Valid until ${fdt(b.ewb.exp)}</div><div class="box"><small>CONTAINER</small><b class="num">${fc(b.cont.no)}</b> · ${b.cont.size}ft<br>Seal ${esc(b.cont.seal)}</div><div class="box"><small>INVOICE</small><b>${esc(b.inv.no)}</b><br>Declared value ${inr(b.inv.val)}</div></div>
+ <table><thead><tr><th>Packages</th><th>Description</th><th>Actual weight</th><th>Charged weight</th><th>Payment</th></tr></thead><tbody><tr><td>${b.pkgs}</td><td>${esc(b.goods)}</td><td>${b.cont.wt} t</td><td>${b.cont.wt} t</td><td><b>${b.pay}</b></td></tr></tbody></table>
+ <div class="lrg"><div class="box"><small>FREIGHT · ALL-IN DOOR TO DOOR</small><b style="font-size:18px">${inr(tot)}</b><div class="tiny">First mile ${inr(c.fm)} · Rail ${inr(c.rail)} · Last mile ${inr(c.lm)}</div></div><div class="box"><small>INSURANCE</small>At owner's risk<br><small style="margin-top:6px">REMARKS</small>—</div><div class="box"><small>TERMS</small><span class="tiny">${esc(S.set.terms)}</span></div></div>
+ <div class="lrg" style="margin-top:26px"><div style="border-top:1px solid #999;padding-top:4px" class="tiny">Consignor's signature</div><div style="border-top:1px solid #999;padding-top:4px" class="tiny">Driver's signature</div><div style="border-top:1px solid #999;padding-top:4px" class="tiny">For ${RELINK.name}</div></div>
+ <p class="tiny" style="margin-top:14px;text-align:right">Powered by FreightFlow</p></article>`;
+}
+
+function pTrack(id){
+ const b=S.bookings.find(x=>x.id===id);if(!b)return '<p class="pad">Tracking link not found.</p>';
+ const rk=rakeOf(b),i=STAGES.indexOf(b.stage);
+ const steps=[['First mile',[0]],['Terminal',[1]],['Rail',[2,3]],['Last mile',[4]]];
+ const head={road1:'On the road to '+b.o,terminal:'At '+b.o+', waiting for the train',rail:'On the train',arrived:'At '+b.d+', waiting for the last-mile truck',road2:'Out for delivery',delivered:'Delivered'}[b.stage];
+ const lead={road1:(b.km/30+30)*H,terminal:(b.railKm/30+b.lm/30+36)*H,rail:rk?Math.max(0,rk.eta-S.now)+18*H:24*H,arrived:14*H,road2:(b.lm/30+2)*H}[b.stage];
+ const eta=b.stage==='delivered'?b.del.at:(b.stage==='road2'?Math.max(b.go+lead,S.now+H):S.now+lead);
+ const evs=allEv(b).filter(x=>x.src!=='Ops'||/left|Delivered|update/.test(x.text)).slice(-6).reverse();
+ return `<div class="trk">${S.user?`<a href="#b-${b.id}" class="tiny">${ic('back',12)} Back to the app (customers do not see this link)</a>`:''}
+ <header class="fl" style="align-items:center;gap:10px"><div class="mark">RL</div><div><b class="strong">Relink Logistics</b><div class="tiny">Container tracking</div></div></header>
+ <section class="card pad" style="display:grid;gap:14px"><div><span class="tiny">LR ${b.lr.no}</span><h1 style="font-size:26px">${esc(head)}</h1>${b.stage==='rail'&&rk?`<p class="sub">Last seen at ${esc((rakeEv(rk).pop()||{}).stn||rk.o)} · ${fdt((rakeEv(rk).pop()||{}).at)}</p>`:''}</div>
+ <div class="steps">${steps.map(([t,js])=>`<div class="${b.stage==='delivered'||i>Math.max(...js)?'d':js.includes(i)?'c':''}"><i></i>${t}</div>`).join('')}</div>
+ <div class="kv">${[['Container',fc(b.cont.no)],['From → to',b.oc+' → '+b.dc],[b.stage==='delivered'?'Delivered on':'Expected delivery',fd(eta)],['e-Way Bill valid until',act(b)?dt(b.ewb.exp)+' '+new Date(b.ewb.exp).getUTCFullYear():'Closed']].map(([k,v])=>`<div><small>${k}</small><b class="num">${esc(v)}</b></div>`).join('')}</div></section>
+ <section class="card"><div class="ch"><h2>Updates</h2><span class="tiny">IST</span></div><div class="tl">${evs.map((x,j)=>`<div class="ti"><span class="tiny num">${fdt(x.at)}</span><span class="dot ${j?'f':''}"></span><span>${esc(x.text.replace(/ · FNR \d+/,''))}<div class="tiny">${esc(x.place)}</div></span></div>`).join('')}</div></section>
+ <p class="tiny" style="text-align:center">No prices, GSTINs or personal details are shown on this page.<br>Powered by FreightFlow</p></div>`;
+}
+
+/* ---------- router ---------- */
+function render(){
+ const h=location.hash.slice(1);
+ let html;
+ if(h.startsWith('track-'))html=pTrack(h.slice(6));
+ else if(!S.user)html=pLogin();
+ else{
+  let cur=h||USERS[S.user].home;
+  let body;
+  if(cur.startsWith('b-')){body=pDetail(cur.slice(2));cur='bookings'}
+  else if(cur.startsWith('lr-')){body=pLR(cur.slice(3));cur='bookings'}
+  else body=({tower:pTower,bookings:pBookings,new:pNew,rail:pRail,exceptions:pExceptions,extend:pExtend,audit:pAudit,settings:pSettings}[cur]||pTower)();
+  html=shell(cur,body);
+ }
+ $('#app').innerHTML=html;
+ document.querySelectorAll('.qr[data-q]').forEach(el=>{
+  try{if(window.QRCode){new QRCode(el,{text:el.dataset.q,width:208,height:208,colorDark:'#22241C',colorLight:'#ffffff'});return}}catch(e){}
+  let s='';const n=21;let x=0;for(const ch of el.dataset.q)x=(x*31+ch.charCodeAt(0))>>>0;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const f=(i<7&&j<7)||(i<7&&j>13)||(i>13&&j<7);const on=f?((i%6===0||j%6===0||(i%14>1&&i%14<5&&j%14>1&&j%14<5))&&!(i===7||j===7||i===13||j===13)):((x=(x*1103515245+12345)>>>0)>>16)&1;if(on)s+=`<rect x="${j}" y="${i}" width="1" height="1"/>`}
+  el.innerHTML=`<svg viewBox="-1 -1 23 23" width="100%" height="100%"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><g fill="#22241C">${s}</g></svg>`;
+ });
+}
+
+/* ---------- handlers ---------- */
+function go(h){if(location.hash==='#'+h)render();else location.hash=h}
+function bk(id){return S.bookings.find(b=>b.id===id)}
+function doFix(x,note){
+ const b=x.b;
+ if(x.ty==='gap'){const e=expB(b);pb(b,e.mode,e.ref,e.mode==='Rail'?b.o:curPlace(b),S.now);return 'Part B filed'}
+ if(x.ty==='window'){extend(b,me());return 'EWB extended'}
+ S.res[x.key]={at:S.now,by:me(),note:note||ETY[x.ty].fix};
+ aud(S.now,me(),'Exception resolved · '+ETY[x.ty].t,b?b.id:null,note||ETY[x.ty].fix,'Resolved');
+ return 'Resolved';
+}
+const A={
+ adv:d=>advance(+d.h),
+ run:()=>{const n=runScheduler();save();render();toast(n?`Auto-extend filed ${n} extension${n>1?'s':''}.`:'Nothing due: no open window without a filing.')},
+ reset:()=>{try{localStorage.removeItem(KEY)}catch(e){}const u=S.user;S=seedState();S.user=u;nb={st:'idle'};rl={st:'idle'};sel.clear();save();render();toast('Demo data reset.')},
+ logout:()=>{S.user=null;save();go('login')},
+ lmode:d=>{lmode=d.m;otpSent=false;render()},
+ sendotp:()=>{otpSent=true;render();toast('OTP sent to 98200 12345 (demo OTP 482916).')},
+ forgot:(d,el,e)=>{e.preventDefault();toast('Password reset link sent to the registered email and mobile.')},
+ flt:(d,el,e)=>{e.preventDefault();stF=d.s;go('bookings')},
+ clearq:(d,el,e)=>{e.preventDefault();q='';render()},
+ open:d=>{tab='ewb';go('b-'+d.id)},
+ tab:d=>{tab=d.t;render()},
+ rk:d=>{rkOpen=rkOpen===d.k?null:d.k;render()},
+ demoewb:d=>{nb={ewb:fe(d.n),st:'idle'};render();$('[data-f=fetch]').requestSubmit()},
+ nbreset:()=>{nb={st:'idle'};render()},
+ lrrev:(d)=>{lrRev=d.v},
+ lrv:d=>{lrRev=d.v;render()},
+ copytrack:d=>{const u='https://relink.freightflow.in/t/'+d.id.slice(-4)+bk(d.id).ewb.no.slice(-4);try{navigator.clipboard.writeText(u).then(()=>toast('Tracking link copied.'),()=>toast(u))}catch(e){toast(u)}},
+ gatein:d=>{const b=bk(d.id);b.gi=S.now;b.stage='terminal';b.ev.push({at:S.now,place:b.o,src:'Terminal EDI',text:'Gate-in at origin terminal'});aud(S.now,me(),'Gate-in recorded',b.id,'Terminal '+b.o,'Dwell clock started');save();render();toast('Gate-in recorded. Free-time clock started ('+S.set.free+'h).')},
+ arrive:d=>{const b=bk(d.id);b.arr=S.now;b.stage='arrived';b.ev.push({at:S.now,place:b.d,src:'Terminal EDI',text:'Arrived and grounded at destination terminal'});const rk=rakeOf(b);if(rk&&rk.eta>S.now){rk.eta=S.now-10*MIN;rk.ev[rk.ev.length-1].at=rk.eta}aud(S.now,me(),'Arrival recorded',b.id,'Terminal '+b.d,'Dwell clock started');save();render();toast('Arrival recorded at '+b.d+'.')},
+ linkrr:d=>{const b=bk(d.id);modal('Link RR and FNR · '+fc(b.cont.no),`<p class="tiny">FreightFlow stores the RR and FNR against this container, files EWB Part B for the rail leg, and starts tracking the rake by FNR.</p><div class="fg"><label>RR number<input name="rr" inputmode="numeric" placeholder="9 digits"></label><label>FNR<input name="fnr" inputmode="numeric" placeholder="11 digits"></label></div>`,f=>{const rr=fv(f,'rr'),fnr=fv(f,'fnr');if(!/^\d{9}$/.test(rr))return 'RR must be 9 digits (FOIS), entered exactly as printed.';if(!/^\d{11}$/.test(fnr))return 'FNR must be 11 digits.';linkOne(b,rr,fnr,'Manual entry');closeModal();save();render();toast('RR linked and Part B filed for the rail leg.')},'Link and file Part B')},
+ truck2:d=>{const b=bk(d.id);modal('Last-mile truck · '+fc(b.cont.no),`<div class="fg"><label>Vehicle number<input name="no" placeholder="DL 01 AB 1234" style="text-transform:uppercase"></label><label>Driver name<input name="drv"></label><label>Driver mobile<input name="mob" inputmode="numeric"></label></div><div class="note o">${ic('check')}<div>FreightFlow updates EWB Part B to this truck <b>before</b> it exits the terminal gate, records gate-out, and revises the LR to <b>v1.1</b>. v1.0 stays on file, stamped SUPERSEDED.</div></div>`,f=>{const no=fv(f,'no').toUpperCase(),drv=fv(f,'drv'),m=fv(f,'mob');if(!/^[A-Z]{2}\s?\d{1,2}\s?[A-Z]{0,3}\s?\d{4}$/.test(no))return 'Enter a vehicle number like DL 01 AB 1234.';if(!drv)return 'Enter the driver name.';if(!/^\d{10}$/.test(m.replace(/\s/g,'')))return 'Enter a 10-digit mobile number.';
+  b.t2={no:no.replace(/\s+/g,' '),drv,mob:m};aud(S.now,me(),'Last-mile truck added',b.id,'Truck '+b.t2.no,'LR '+b.lr.no+' revised to v1.1');b.lr.revs.push({v:'1.'+b.lr.revs.length,at:S.now,note:'Last-mile truck added'});pb(b,'Road',b.t2.no,b.d,S.now);b.go=S.now;b.stage='road2';b.ev.push({at:b.go,place:b.d,src:'Terminal EDI',text:'Gate-out on truck '+b.t2.no});closeModal();save();render();toast('Part B updated to '+b.t2.no+', gate-out recorded, LR now v'+lastRev(b)+'.')},'Update Part B and gate out')},
+ deliver:d=>{const b=bk(d.id);modal('Mark delivered · '+fc(b.cont.no),`<label>Received by<input name="recv" placeholder="Name at consignee"></label><label>Proof of delivery (photo or PDF)<input type="file" name="pod" accept="image/*,application/pdf"></label>`,f=>{const r=fv(f,'recv');if(!r)return 'Enter who received the container.';const fl=f.elements.pod.files[0];b.del={at:S.now,recv:r,pod:fl?fl.name:'Not attached'};b.stage='delivered';b.ev.push({at:S.now,place:b.dc,src:'Ops',text:'Delivered, POD received'});aud(S.now,me(),'Delivered · POD captured',b.id,'Received by '+r,'LR and EWB closed · charges ready to bill');closeModal();save();render();toast('Delivered. LR and EWB closed; charges are ready to bill.')},'Mark delivered')},
+ fixgap:d=>{const b=bk(d.id),e=expB(b);pb(b,e.mode,e.ref,e.mode==='Rail'?b.o:curPlace(b),S.now);save();render();toast('Part B filed: '+e.mode+' '+e.ref+'.')},
+ extnow:d=>{const b=bk(d.id);if(!winOpen(b))return toast('Outside the extension window.');const x=extend(b,me());save();render();toast('Extended until '+fdt(x.newExp)+'.')},
+ fix:d=>{const x=allExc().find(y=>y.key===d.k);if(!x)return;const r=doFix(x);save();render();toast(r+'.')},
+ exf:d=>{exF=d.t;render()},
+ selnone:()=>{sel.clear();render()},
+ bulk:()=>{const L=allExc().filter(x=>sel.has(x.key));modal(`Resolve ${L.length} exceptions`,`<p class="tiny">${L.filter(x=>x.ty==='gap'||x.ty==='window').length} will be fixed by filing (Part B or extension). The rest are marked resolved with this note.</p><label>Note<input name="note" value="Checked by control tower"></label>`,f=>{const note=fv(f,'note');L.forEach(x=>doFix(x,note));sel.clear();closeModal();save();render();toast(L.length+' exceptions handled.')},'Resolve all')},
+ sample:()=>startParse('Relink_sample_eTRR_282000012.pdf'),
+ rlreset:()=>{rl={st:'idle'};render()},
+ linkall:()=>{const ids=[...document.querySelectorAll('[data-rl]')].filter(c=>c.checked).map(c=>c.dataset.rl);if(!ids.length)return toast('Select at least one container.');
+  ids.forEach(id=>linkOne(bk(id),SAMPLE.rr,SAMPLE.fnr,'eT-RR upload'));save();render();toast(ids.length+' containers linked to RR '+SAMPLE.rr+'. Part B filed for each.')},
+ 'mclose':()=>closeModal(),
+ 'mclose-bg':(d,el,e)=>{if(e.target===el)closeModal()}
+};
+function linkOne(b,rr,fnr,src){
+ let rk=Object.values(S.rakes).find(r=>r.rr===rr);
+ if(!rk){
+  if(rr===SAMPLE.rr){rk=mkRake('SAMPLE','A',S.now-40*MIN,S.now+19*H,rr,fnr);rk.wagons=SAMPLE.wagons;rk.wt=SAMPLE.wt;rk.ev[0].at=SAMPLE.date}
+  else{const key='M'+rr;const rt=R[b.r]&&R[b.r].o===b.o?b.r:'A';rk=mkRake(key,rt,S.now-30*MIN,S.now+Math.max(8,Math.round(b.railKm/30))*H,rr,fnr);rk.o=b.o;rk.d=b.d;rk.ev[0].stn=b.o;rk.ev[1].stn=b.o;rk.ev[rk.ev.length-1].stn=b.d}
+  S.rakes[rk.key]=rk;
+ }
+ b.rr=rk.key;b.rrAt=S.now;b.rrSrc=src;b.stage='rail';
+ aud(S.now,me(),'RR / FNR linked',b.id,`${src} · RR ${rk.rr} · FNR ${rk.fnr}`,'Linked');
+ pb(b,'Rail',rk.rr,b.o,S.now+MIN);
+ aud(S.now+2*MIN,'GSP adapter','RR validation read-back',b.id,`GETEWB ${b.ewb.no} · check RR ${rk.rr}`,'No alert');
+}
+function startParse(name){
+ rl={st:'parsing',file:name,p:10,msg:'Reading PDF…'};render();
+ const steps=[[35,'Extracting RR, FNR and stations…'],[65,'Reading the container list (92 containers)…'],[90,'Matching against your open bookings…']];
+ steps.forEach(([p,m],i)=>setTimeout(()=>{rl.p=p;rl.msg=m;render()},450*(i+1)));
+ setTimeout(()=>{rl={st:'done',file:name};render();aud(S.now,me(),'eT-RR uploaded',null,name,'RR '+SAMPLE.rr+' · FNR '+SAMPLE.fnr+' parsed');save()},450*4);
+}
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=A[el.dataset.a];if(!f)return;if(el.tagName==='INPUT')return;if(el.tagName==='A'&&!['flt','clearq','forgot','lrrev'].includes(el.dataset.a))e.preventDefault();f(el.dataset,el,e)});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='role'){S.user=t.value;save();go(USERS[S.user].home);return}
+ if(t.dataset.a==='auto'){const b=bk(t.dataset.id);b.ewb.auto=t.checked;aud(S.now,me(),'Auto-extend '+(t.checked?'on':'off'),b.id,'Per-booking switch','Saved');save();render();toast('Auto-extend '+(t.checked?'on':'off')+' for '+fc(b.cont.no)+'.');return}
+ if(t.dataset.sel){t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);render();return}
+ if(t.dataset.a==='selall'){const L=allExc(showRes).filter(x=>(exF==='all'||x.ty===exF)&&!S.res[x.key]);if(t.checked)L.forEach(x=>sel.add(x.key));else sel.clear();render();return}
+ if(t.dataset.a==='showres'){showRes=t.checked;render();return}
+ if(t.dataset.a==='file'&&t.files[0]){startParse(t.files[0].name);toast('Read as Relink’s sample eT-RR for this demo.')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='aq'){aq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#aq');n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('hov')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.remove('hov')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();const f=e.dataTransfer.files[0];startParse(f?f.name:'eTRR.pdf')}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.id==='mform'){const r=modalOk&&modalOk(f);if(typeof r==='string')$('#merr').textContent=r;return}
+ const k=f.dataset.f;
+ if(k==='search'){q=$('#gq').value.trim();stF='all';go('bookings');return}
+ if(k==='login'){if(lmode==='otp'&&fv(f,'o')!=='482916'){toast('Wrong OTP. Use 482916 for the demo.');return}S.user=fv(f,'role');save();go(USERS[S.user].home);return}
+ if(k==='fetch'){const n=fv(f,'ewb').replace(/\s/g,'');nb={ewb:fe(n.padEnd(12,' ')).trim(),st:'idle'};
+  if(!/^\d{12}$/.test(n)){nb.err='An e-Way Bill number has 12 digits.';render();return}
+  const used=S.bookings.find(b=>b.ewb.no===n);if(used){nb.err=`This EWB is already linked to ${fc(used.cont.no)} (${used.id}).`;render();return}
+  nb.st='loading';render();
+  setTimeout(()=>{const d=fakeEwb(n);nb.data=d;nb.st=d.ok?'ok':'blocked';
+   if(d.ok)aud(S.now,me(),'EWB fetched',null,'GETEWB '+n,'Transporter check passed ('+RELINK.gstin+')');
+   else{S.blocked.push({at:S.now,ewb:n,consignor:d.consignor.name,tr:d.tr,by:me()});aud(S.now,me(),'Booking blocked',null,'GETEWB '+n,'Relink is not the assigned transporter ('+d.tr+'). Booking not allowed.','NOT-ASSIGNED')}
+   save();render()},700);return}
+ if(k==='create'){const c=fv(f,'cont').toUpperCase().replace(/\s/g,'');const err=m=>{$('#cerr').textContent=m};
+  if(!/^[A-Z]{4}\d{7}$/.test(c))return err('Container number is 4 letters and 7 digits, e.g. TGHU4821931.');
+  if(S.bookings.some(b=>b.cont.no===c&&act(b)))return err('This container already has an open booking.');
+  const tno=fv(f,'tno').toUpperCase();if(!/^[A-Z]{2}\s?\d{1,2}\s?[A-Z]{0,3}\s?\d{4}$/.test(tno))return err('Enter the truck number like MH 04 AB 1234.');
+  if(!fv(f,'drv'))return err('Enter the driver name.');if(!/^\d{10}$/.test(fv(f,'mob').replace(/\s/g,'')))return err('Enter a 10-digit driver mobile.');
+  if(fv(f,'o')===fv(f,'d'))return err('Origin and destination terminals must differ.');
+  const d=nb.data,id=nextBkg(S.now);
+  const b={id,created:S.now,r:d.r,o:fv(f,'o'),d:fv(f,'d'),oc:d.consignor.city,dc:d.consignee.city,fm:d.fm,railKm:d.rail,lm:d.lm,km:d.km,cont:{no:c,size:fv(f,'size'),seal:fv(f,'seal')||'—',wt:fv(f,'wt')},goods:d.goods,pkgs:d.pkgs,inv:d.inv,consignor:d.consignor,consignee:d.consignee,pay:fv(f,'pay'),ch:{fm:+fv(f,'cfm')||0,rail:+fv(f,'crail')||0,lm:+fv(f,'clm')||0},
+   t1:{no:tno.replace(/\s+/g,' '),drv:fv(f,'drv'),mob:fv(f,'mob')},t2:null,stage:'road1',gi:null,arr:null,go:null,del:null,rr:null,rrAt:null,rrSrc:null,rrAlert:false,
+   ewb:{no:d.no,gen:d.gen,exp:d.exp,km:d.km,auto:S.set.auto,partB:[],ext:[]},lr:{no:nextLr(),revs:[{v:'1.0',at:S.now,note:'Issued at booking'}]},ev:[{at:S.now,place:d.consignor.city,src:'Ops',text:'Booking created, LR v1.0 issued'}]};
+  S.bookings.unshift(b);aud(S.now,me(),'Booking created',b.id,`EWB ${b.ewb.no} · transporter check passed`,`Booking ${b.id} · LR ${b.lr.no} v1.0 issued`);pb(b,'Road',b.t1.no,b.oc,S.now+MIN);
+  nb={st:'idle'};tab='ewb';save();go('b-'+id);toast('Booking '+id+' created. LR v1.0 issued and Part B filed for '+b.t1.no+'.');return}
+ if(k==='manual'){const id=fv(f,'bid'),ty=fv(f,'ty'),rr=fv(f,'rr').toUpperCase(),fnr=fv(f,'fnr');const er=m=>{$('#merr2').textContent=m};
+  if(!id)return er('No container selected.');
+  if(ty==='fois'&&!/^\d{9}$/.test(rr))return er('FOIS RR must be 9 digits, exactly as printed, no prefix.');
+  if(ty==='pms'&&!/^P[A-Z]{2,5}\d{4}-\d{6}$/.test(rr))return er('PMS RR must be P + station code + RR, e.g. PNZM2020-307306.');
+  if(!/^\d{11}$/.test(fnr))return er('FNR must be 11 digits.');
+  linkOne(bk(id),rr,fnr,'Manual entry');save();render();toast('RR '+rr+' linked to '+fc(bk(id).cont.no)+'. Part B filed for the rail leg.');return}
+ if(k==='settings'){const s=S.set;['bkgFmt','lrFmt','terms','digest','alerts'].forEach(n=>s[n]=fv(f,n));s.free=+fv(f,'free')||48;s.ground=+fv(f,'ground')||0;s.auto=f.elements.auto.checked;s.pw=f.elements.pw.checked;s.otp=f.elements.otp.checked;aud(S.now,me(),'Settings saved',null,'Tenant settings','Saved');save();render();toast('Settings saved.')}
+});
+function fakeEwb(n){
+ const s0=seed;seed=+n.slice(-6)||7;
+ const rk=n==='612225031188'?'C':pick(Object.keys(R)),r=R[rk];
+ const d={no:n,r:rk,ok:n!=='612225034410',o:r.o,d:r.d,fm:r.fm,rail:r.rail,lm:r.lm,km:r.fm+r.rail+r.lm,
+  consignor:{name:n==='612225031188'?'Kaveri Agro Exports':pick(CONSIGNORS),gstin:gstin(r.os),city:r.oc},consignee:{name:pick(CONSIGNEES),gstin:gstin(r.ds),city:r.dc},
+  goods:n==='612225031188'?'Basmati rice':pick(GOODS),hsn:'1006'+dig(4),pkgs:100+Math.floor(rnd()*300),inv:{no:'INV/26-27/'+dig(4),date:S.now-DAY,val:Math.round((8+rnd()*30)*1e5)},gen:S.now-35*MIN,ch:charges(r)};
+ d.exp=eod(d.gen,Math.ceil(d.km/200));
+ d.tr=d.ok?'Relink Logistics and Multimodal Pvt Ltd ('+RELINK.gstin+')':'Shree Roadlines (24AAKFS2231Q1Z8)';
+ seed=s0;return d;
+}
+window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#lr-'))lrRev=null;render();window.scrollTo(0,0)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOk)closeModal()});
+
+S=load()||seedState();
+render();
+}
+</script>
+</body></html>
