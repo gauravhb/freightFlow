@@ -1,0 +1,9 @@
+backend/target/
+backend/src/main/resources/static/
+frontend/node_modules/
+frontend/dist/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+*.log
+.DS_Store

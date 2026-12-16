@@ -15,7 +15,7 @@ Browser (React SPA) ──HTTPS──► Caddy (TLS) ──► Spring Boot app �
 Why: one small server, one thing to deploy and back up, no message broker or cache needed at
 1,000–3,000 containers a month (~100 new bookings/day, a few thousand rows/day).
 
-## Backend modules (`backend/src/main/java/in/freightflow/<module>`)
+## Backend modules (`backend/src/main/java/com/freightflow/<module>`)
 | Module | Owns |
 |---|---|
 | `common` | tenant context, clock, errors, audit writer, number sequences, ID generation |

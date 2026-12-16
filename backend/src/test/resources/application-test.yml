@@ -1,0 +1,7 @@
+freightflow:
+  jobs-enabled: false
+  bootstrap-password: relink@123
+  public-base-url: https://track.test
+logging.level:
+  com.freightflow: INFO
+  org.testcontainers: WARN

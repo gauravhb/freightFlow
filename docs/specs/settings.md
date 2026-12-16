@@ -10,7 +10,7 @@ Tenant-level configuration that the other features read.
 ## Rules
 - **SET-001** Numbering: Booking No. format (shown, fixed `BKG-DDMMYY-NNNN`), LR number format (prefix, service line), with live example.
 - **SET-002** LR terms and conditions text (max 2,000 characters), printed on new LR versions only.
-- **SET-003** Operations: terminal free time in hours (1–720, default 48), ground rent per day (₹, default 1,500), customer daily digest time, alert recipients (emails).
+- **SET-003** Operations: terminal free time in hours (1–720, default 48), ground rent per day (₹, default 3,000), customer daily digest time, alert recipients (emails).
 - **SET-004** Sign-in: switches for Username/password and Mobile OTP; at least one must stay on.
 - **SET-005** e-Way Bill filing: GSP provider name, mode (Sandbox/Live), tenant GSTIN (read-only), credentials status (supplied / not supplied). Credentials are write-only.
 - **SET-006** Auto-extend default for new bookings (on by default).

@@ -31,7 +31,7 @@ their own tenant's data.
   `POST /auth/password/reset-request`, `POST /auth/password/reset`, `GET /me`.
 
 ## Edge cases
-- Mobile number registered in two tenants: user picks the tenant (or tenant comes from the address later).
+- While there is one shared address, usernames and mobile numbers are unique across all tenants (the tenant comes from the user). Revisit when tenant addresses arrive.
 - OTP requested repeatedly: throttle to 1 per 30 s and 5 per hour per number.
 
 ## Out of scope (for now)
@@ -55,3 +55,4 @@ their own tenant's data.
 ## Decision log
 - 2026-12-16: Single persona "Relink Operations" with all features; role picker and "View as" removed.
 - 2026-12-16: Both sign-in methods required; each can be switched off per tenant.
+- 2026-12-16: One shared address for now, so usernames and mobiles are unique platform-wide.

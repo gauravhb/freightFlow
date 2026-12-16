@@ -1,0 +1,33 @@
+spring:
+  application.name: freightflow
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/freightflow}
+    username: ${DB_USER:freightflow}
+    password: ${DB_PASSWORD:freightflow}
+  flyway.enabled: true
+  jackson:
+    default-property-inclusion: always
+    serialization.write-dates-as-timestamps: false
+  mvc.problemdetails.enabled: true
+  threads.virtual.enabled: true
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  servlet.session:
+    timeout: 12h
+    cookie:
+      http-only: true
+      same-site: lax
+      secure: ${COOKIE_SECURE:false}
+      name: FFSESSION
+  error.include-message: never
+
+freightflow:
+  public-base-url: ${FF_PUBLIC_BASE_URL:http://localhost:8080}
+  secret-key: ${FF_SECRET_KEY:dev-only-change-me}
+  bootstrap-password: ${FF_BOOTSTRAP_PASSWORD:relink@123}
+  jobs-enabled: ${FF_JOBS_ENABLED:true}
+
+logging.level:
+  org.springframework.security: WARN

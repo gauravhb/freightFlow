@@ -13,7 +13,7 @@ Kept to three types for now.
 - **EXC-002** **Auto-extension failed** (red): the current expiry cycle's extension failed after retries. Action: Retry extension.
 - **EXC-003** **Over free time** (amber): container dwell at a terminal exceeds tenant free time (default 48 h). Action: Acknowledge.
 - **EXC-004** Exceptions are computed from current state; when the cause is fixed they disappear without manual closing.
-- **EXC-005** Acknowledging hides an exception for that cause (key = type + booking + cause instance); a new cause raises it again.
+- **EXC-005** Only **Over free time** can be acknowledged. Acknowledging hides it for that cause (key = type + booking + stage); a new cause raises it again. Part B and extension exceptions disappear only when fixed.
 - **EXC-006** Each exception shows container, booking reference, detail text, and age (since when).
 - **EXC-007** List ordered by type (as above) then oldest first; filter by type; count shown in the navigation.
 - **EXC-008** Bulk acknowledge is available for Over free time.

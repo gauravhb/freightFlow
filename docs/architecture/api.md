@@ -1,7 +1,7 @@
 # API
 
-REST + JSON under `/api/v1`. Session cookie auth; CSRF token cookie `XSRF-TOKEN` echoed in
-header `X-XSRF-TOKEN` for writes. All endpoints except `/auth/*` and `/public/*` need a session
+REST + JSON under `/api/v1`. Session cookie auth (`HttpOnly`, `SameSite=Lax`); writes accept only `application/json`, which
+together block cross-site request forgery without a separate CSRF token. All endpoints except `/auth/*` and `/public/*` need a session
 and are scoped to the session's tenant. Errors: `application/problem+json` with `code`.
 
 | Method | Path | Spec |
