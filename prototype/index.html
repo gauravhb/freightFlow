@@ -481,12 +481,12 @@ const closeModal=()=>{$('#modal').innerHTML='';modalOk=null};
 const fv=(f,n)=>(f.elements[n]?f.elements[n].value:'').trim();
 
 /* ---------- page state ---------- */
-let q='',stF='all',tab='ewb',exF='all',showRes=false,sel=new Set(),nb={st:'idle'},rl={st:'idle'},rkOpen=null,lrRev=null,lmode='pw',otpSent=false,aq='';
+let q='',stF='all',tab='ewb',exF='all',showRes=false,sel=new Set(),nb={st:'idle'},rl={st:'idle'},rkOpen=null,rtF='all',rtq='',lrRev=null,lmode='pw',otpSent=false,aq='';
 
 /* ---------- pages ---------- */
 function shell(cur,body){
  const ex=allExc().length,u=USERS[S.user];
- const nav=[['tower','Control tower','tower'],['bookings','Bookings','book'],['new','New booking','plus'],['rail','Rail linking','rail'],['exceptions','Exceptions','alert',ex],['extend','Auto-extend','clock'],['audit','Audit log','audit'],['settings','Settings','gear']];
+ const nav=[['tower','Control tower','tower'],['bookings','Bookings','book'],['new','New booking','plus'],['rail','Rail tracker','rail'],['exceptions','Exceptions','alert',ex],['extend','Auto-extend','clock'],['audit','Audit log','audit'],['settings','Settings','gear']];
  return `<div class="shell"><aside class="side"><div class="tenant"><div class="mark">RL</div><div><b>Relink Logistics</b><small>GSTIN ${RELINK.gstin}</small></div></div>
  <nav class="nav" aria-label="Main">${nav.map(([h,t,i,c])=>`<a href="#${h}" class="${cur===h?'on':''}">${ic(i)}<span>${t}</span>${c?`<span class="n">${c}</span>`:''}</a>`).join('')}</nav>
  <div class="pw"><span>Powered by <b>FreightFlow</b></span><span>Prototype · sample data</span><button class="sec sm" data-a="reset">Reset demo</button></div></aside>
@@ -546,13 +546,6 @@ function excRow(x,compact){
  return `<div class="row">${compact?'':`<input type="checkbox" data-sel="${esc(x.key)}" ${sel.has(x.key)?'checked':''} ${r?'disabled':''} aria-label="Select">`}
  ${bd(t.c,t.t)}<a href="#b-${b.id}" class="strong num">${fc(b.cont.no)}</a><span class="tiny fill ell" title="${esc(x.d)}">${esc(x.d)}${compact?'':' · '+dur(S.now-x.since)+' · '+t.o}</span>
  ${r?`<span class="tiny">Resolved by ${esc(r.by)}</span>`:`<button class="sec sm" data-a="fix" data-k="${esc(x.key)}">${t.fix}</button>`}</div>`;
-}
-function rakeTable(L){
- if(!L.length)return '<p class="pad tiny">No rakes in motion. Link an RR on the Rail linking page.</p>';
- return `<div class="scroll"><table><thead><tr><th>RR / FNR</th><th>Route</th><th>Your containers</th><th>Last station</th><th>ETA</th><th>Status</th></tr></thead><tbody>${L.map(rk=>{
-  const ev=rakeEv(rk),l=ev[ev.length-1],arr=S.now>=rk.eta,mine=S.bookings.filter(b=>b.rr===rk.key);
-  return `<tr class="click" data-a="rk" data-k="${rk.key}"><td><span class="strong num">RR ${rk.rr}</span><div class="tiny num">FNR ${rk.fnr}</div></td><td>${esc(rk.o)} → ${esc(rk.d)}<div class="tiny">${rk.km} km · ${rk.wagons} wagons</div></td><td class="num">${mine.length}</td><td>${l?esc(l.stn):'—'}<div class="tiny">${l?esc(l.ev)+' '+fdt(l.at):''}</div></td><td class="num">${fdt(rk.eta)}</td><td>${arr?bd('g','Arrived'):bd('o','Running')}</td></tr>
-  ${rkOpen===rk.key?`<tr><td colspan="6" style="background:#FBF9F4"><div class="tiny strong" style="margin-bottom:6px">Station events for FNR ${rk.fnr} (mock feed, stored as received; older events never overwrite newer ones)</div>${ev.map(e=>`<div class="num tiny">${fdt(e.at)} · ${esc(e.ev)} ${esc(e.stn)}</div>`).join('')}<div class="tiny" style="margin-top:6px">Containers: ${mine.map(b=>`<a href="#b-${b.id}">${fc(b.cont.no)}</a>`).join(', ')}</div></td></tr>`:''}`}).join('')}</tbody></table></div>`;
 }
 function extStatus(b){
  const s=ewbSt(b);
@@ -664,19 +657,19 @@ function lrDoc(b,v){
 }
 function auditTable(A){return `<table><thead><tr><th>Time</th><th>Action</th><th>By</th><th>Request</th><th>Response</th></tr></thead><tbody>${A.map(a=>`<tr><td class="num" style="white-space:nowrap">${fdt(a.at)}</td><td class="strong">${esc(a.act)}${a.ref?`<div class="tiny"><a href="#b-${a.ref}">${a.ref}</a></div>`:''}</td><td>${esc(a.user)}</td><td class="tiny num">${esc(a.req)}</td><td class="tiny">${a.code?bd(a.code==='NOT-ASSIGNED'||a.code==='RR-ALERT'?'r':'a',a.code)+' ':''}${esc(a.res)}</td></tr>`).join('')||'<tr><td colspan="5" class="tiny">No entries.</td></tr>'}</tbody></table>`}
 
+function rtSt(b){const rk=rakeOf(b);return b.stage==='arrived'||(rk&&S.now>=rk.eta)?'arr':'run'}
 function pRail(){
- const waiting=S.bookings.filter(b=>b.stage==='terminal'&&!b.rr);
- const terms=[...new Set(waiting.map(b=>b.o))];
- if(!terms.includes(rl.term))rl.term=terms[0];
- const L=waiting.filter(b=>b.o===rl.term);
- const rx=Object.values(S.rakes).filter(rk=>S.bookings.some(b=>b.rr===rk.key&&['rail','arrived'].includes(b.stage))).sort((a,c)=>c.dep-a.dep);
- return `<div class="ph"><div><h1>Rail linking</h1><p class="sub">Enter the FOIS RR and FNR once for all your containers on the rake.</p></div></div>
- <section class="card"><div class="ch"><h2>Link RR and FNR</h2><span class="tiny">FOIS</span></div>
- ${terms.length?`<form data-f="manual" class="pad" style="display:grid;gap:16px">
- <div class="fg"><label>Origin terminal<select id="rlterm">${terms.map(t=>`<option ${t===rl.term?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label>RR number<input name="rr" inputmode="numeric" placeholder="9 digits, e.g. 282000012"></label><label>FNR<input name="fnr" inputmode="numeric" placeholder="11 digits, e.g. 26121130851"></label></div>
- <div class="card"><div class="row" style="background:#FBF9F4"><span class="tiny strong grow">${L.length} container${L.length===1?'':'s'} waiting at ${esc(rl.term)}</span></div>${L.map(b=>`<label class="row" style="font-weight:400;cursor:pointer;font-size:14px"><input type="checkbox" data-rl="${b.id}" checked><span class="strong num">${fc(b.cont.no)}</span><span class="tiny grow">to ${esc(b.d)} · at terminal ${dur(S.now-b.gi)}</span><span class="tiny num">EWB ${fe(b.ewb.no)}</span></label>`).join('')}</div>
- <p class="err" id="merr2"></p><div><button type="submit">Link selected and file Part B</button></div></form>`:'<p class="pad tiny">No containers are waiting at a terminal.</p>'}</section>
- <section class="card"><div class="ch"><h2>Rakes tracked by FNR</h2><span class="tiny">Mock feed</span></div>${rakeTable(rx)}</section>`;
+ const all=S.bookings.filter(b=>['rail','arrived'].includes(b.stage)&&rakeOf(b));
+ const n=rtq.toLowerCase().replace(/\s/g,'');
+ const base=all.filter(b=>{if(!n)return true;const rk=rakeOf(b);return [b.cont.no,b.ewb.no,b.inv.no,rk.rr,rk.fnr,b.o,b.d].join(' ').toLowerCase().replace(/\s/g,'').includes(n)});
+ const L=base.filter(b=>rtF==='all'||rtSt(b)===rtF).sort((x,y)=>rakeOf(x).eta-rakeOf(y).eta);
+ const cnt=k=>base.filter(b=>k==='all'||rtSt(b)===k).length;
+ return `<div class="ph"><div><h1>Rail tracker</h1><p class="sub">Every container on a train, with its latest FOIS station report. RR and FNR are entered in each booking's Rail tab.</p></div></div>
+ <div class="fl" style="align-items:center">${[['all','All'],['run','Running'],['arr','Arrived']].map(([k,t])=>`<button class="pill ${rtF===k?'on':''}" data-a="rtf" data-s="${k}">${t} <span class="num">${cnt(k)}</span></button>`).join('')}<div style="flex:1 1 240px;max-width:340px;margin-left:auto"><input id="rtq" aria-label="Search rail tracker" placeholder="Search container, EWB, RR or FNR" value="${esc(rtq)}"></div></div>
+ <section class="card scroll"><table><thead><tr><th>Container</th><th>e-Way Bill</th><th>RR / FNR</th><th>From → To</th><th>Last station</th><th>ETA</th><th>Status</th></tr></thead><tbody>
+ ${L.map(b=>{const rk=rakeOf(b),ev=rakeEv(rk),l=ev[ev.length-1],arr=rtSt(b)==='arr';
+  return `<tr class="click" data-a="open" data-id="${b.id}"><td><span class="strong num">${fc(b.cont.no)}</span><div class="tiny num">${b.cont.size}ft</div></td><td class="num">${fe(b.ewb.no)}<div class="tiny">Inv ${esc(b.inv.no)}</div></td><td><span class="num">RR ${rk.rr}</span><div class="tiny num">FNR ${rk.fnr}</div></td><td>${esc(rk.o)} → ${esc(rk.d)}<div class="tiny">${rk.km} km</div></td><td>${l?esc(l.stn):esc(rk.o)}<div class="tiny">${l?esc(l.ev)+' · <span style="white-space:nowrap">'+fdt(l.at)+'</span>':'Awaiting first report'}</div></td><td class="num" style="white-space:nowrap">${arr?'<span class="tiny">—</span>':fdt(rk.eta)}</td><td>${arr?bd('g','Arrived'):bd('o','Running')}</td></tr>`}).join('')||'<tr><td colspan="7" class="tiny">No containers on rail match.</td></tr>'}
+ </tbody></table></section>`;
 }
 function pExceptions(){
  const all=allExc(showRes),L=all.filter(x=>exF==='all'||x.ty===exF),open=allExc();
@@ -789,7 +782,7 @@ const A={
  clearq:(d,el,e)=>{e.preventDefault();q='';render()},
  open:d=>{tab='ewb';go('b-'+d.id)},
  tab:d=>{tab=d.t;render()},
- rk:d=>{rkOpen=rkOpen===d.k?null:d.k;render()},
+ rtf:d=>{rtF=d.s;render()},
  demoewb:d=>{nb={ewb:fe(d.n),st:'idle'};render();$('[data-f=fetch]').requestSubmit()},
  nbreset:()=>{nb={st:'idle'};render()},
  lrv:d=>{lrRev=d.v;render()},
@@ -825,12 +818,11 @@ function linkOne(b,rr,fnr,src){
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=A[el.dataset.a];if(!f)return;if(el.tagName==='INPUT')return;if(el.tagName==='A'&&!['flt','clearq','forgot'].includes(el.dataset.a))e.preventDefault();f(el.dataset,el,e)});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='role'){S.user=t.value;save();go(USERS[S.user].home);return}
- if(t.id==='rlterm'){rl.term=t.value;render();return}
  if(t.dataset.sel){t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);render();return}
  if(t.dataset.a==='selall'){const L=allExc(showRes).filter(x=>(exF==='all'||x.ty===exF)&&!S.res[x.key]);if(t.checked)L.forEach(x=>sel.add(x.key));else sel.clear();render();return}
  if(t.dataset.a==='showres'){showRes=t.checked;render();return}
 });
-document.addEventListener('input',e=>{if(e.target.id==='aq'){aq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#aq');n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='aq'||id==='rtq'){if(id==='aq')aq=e.target.value;else rtq=e.target.value;const pos=e.target.selectionStart;render();const n=$('#'+id);n.focus();n.setSelectionRange(pos,pos)}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='mform'){const r=modalOk&&modalOk(f);if(typeof r==='string')$('#merr').textContent=r;return}
  const k=f.dataset.f;
@@ -856,9 +848,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
    ewb:{no:d.no,gen:d.gen,exp:d.exp,km:d.km,auto:true,partB:[],ext:[]},lr:{no:nextLr(),revs:[{v:'1.0',at:S.now,note:'Issued at booking'}]},ev:[{at:S.now,place:d.consignor.city,src:'Ops',text:'Booking created, LR v1.0 issued'}]};
   S.bookings.unshift(b);aud(S.now,me(),'Booking created',b.id,`EWB ${b.ewb.no} · transporter check passed`,`Booking ${b.id} · LR ${b.lr.no} v1.0 issued`);pb(b,'Road',b.t1.no,b.oc,S.now+MIN);
   nb={st:'idle'};tab='ewb';save();go('b-'+id);toast('Booking '+id+' created. LR v1.0 issued and Part B filed for '+b.t1.no+'.');return}
- if(k==='manual'||k==='raillink'){const rr=fv(f,'rr'),fnr=fv(f,'fnr');const er=m=>{$(k==='manual'?'#merr2':'#rerr').textContent=m};
-  const ids=k==='manual'?[...f.querySelectorAll('[data-rl]')].filter(c=>c.checked).map(c=>c.dataset.rl):[f.dataset.id];
-  if(!ids.length)return er('Select at least one container.');
+ if(k==='raillink'){const rr=fv(f,'rr'),fnr=fv(f,'fnr');const er=m=>{$('#rerr').textContent=m};
+  const ids=[f.dataset.id];
   if(!/^\d{9}$/.test(rr))return er('RR must be 9 digits, exactly as printed on the FOIS RR.');
   if(!/^\d{11}$/.test(fnr))return er('FNR must be 11 digits.');
   const ex=Object.values(S.rakes).find(r=>r.rr===rr);if(ex&&ex.fnr!==fnr)return er('This RR is already linked with FNR '+ex.fnr+'.');
