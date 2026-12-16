@@ -170,12 +170,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FAF8F2}
 .box{border:1px solid #DDD6C6;padding:8px 10px;border-radius:4px}
 .box small{display:block;color:#777;font-size:11px;font-weight:600}
 .stamp{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-16deg);border:5px solid #A12E1F;color:#A12E1F;font-size:52px;font-weight:800;padding:4px 22px;opacity:.7;border-radius:10px;letter-spacing:.04em;pointer-events:none}
-.qr{width:104px;height:104px;background:#fff;display:grid;place-items:center}
+.qr{width:104px;height:104px;flex:none;background:#fff;display:grid;place-items:center}
 .qr img,.qr canvas{width:100%!important;height:100%!important}
 
 .row{display:flex;gap:10px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .row:last-child{border-bottom:0}
 .grow{flex:1 1 160px}
+.lk{color:var(--accInk);text-decoration:underline;text-decoration-color:#C9CFAE;text-underline-offset:3px;font-weight:600}.lk:hover{text-decoration-color:currentColor}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sbar{display:flex;gap:3px;height:12px}.sbar i{border-radius:4px;min-width:6px}
 .sleg{display:flex;flex-wrap:wrap;gap:8px 24px}.sleg a{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:13.5px}.sleg a:hover{color:var(--head)}.sleg i{width:10px;height:10px;border-radius:3px}.sleg b{color:var(--head)}
@@ -198,12 +199,17 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FAF8F2}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}.nav{display:flex}.pw{display:none}.tenant small,.tenant b{display:none}.tenant,.nav a{flex:none}.nav{gap:4px}.top{position:static;padding:10px 16px}.page{padding:16px}.login{grid-template-columns:1fr}.lp{padding:28px 24px}.lp h1{font-size:32px}.cmp{grid-template-columns:1fr}.cmp .eq{display:none}}
 @media(max-width:700px){.scroll>table{min-width:680px}}
 @media(max-width:600px){.jr{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:24px}.who .tiny{display:none}.ti{grid-template-columns:86px 14px minmax(0,1fr)}}
+@page{size:A4;margin:10mm}
+@media print{body{background:#fff}body *{visibility:hidden}.paper,.paper *{visibility:visible}.paper{position:absolute;left:0;top:0;width:100%;max-width:none;border:0;box-shadow:none;padding:0}#toast,#modal{display:none}}
+.pdfclone{position:fixed;left:-10000px;top:0;width:920px;max-width:none;box-shadow:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
 <div id="app"><p style="padding:24px">Loading FreightFlow prototype…</p></div>
 <div id="modal"></div><div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -230,7 +236,7 @@ let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const pick=a=>a[Math.floor(rnd()*a.length)];
 const dig=n=>{let s='';for(let i=0;i<n;i++)s+=Math.floor(rnd()*10);return s};
 const AZ='ABCDEFGHJKLMNPRSTUVWXYZ';const let_=n=>{let s='';for(let i=0;i<n;i++)s+=pick(AZ.split(''));return s};
-const I={tower:'M3 12h4l3-8 4 16 3-8h4',book:'M4 5h16M4 12h16M4 19h10',plus:'M12 5v14M5 12h14',rail:'M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM4 10h16M8 21l2-4M16 21l-2-4M8 14h.01M16 14h.01',alert:'M12 3l10 18H2zM12 10v4M12 17.5v.01',clock:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',audit:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',gear:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',search:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',truck:'M2 6h11v10H2zM13 10h4l4 4v2h-8M6 19a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM17 19a2 2 0 1 0 0-4a2 2 0 1 0 0 4z',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',flag:'M5 21V4h11l-2 4 2 4H5',doc:'M6 3h9l4 4v14H6zM14 3v5h5',up:'M12 16V4M6 10l6-6 6 6M4 20h16',pin:'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',back:'M15 5l-7 7 7 7',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'};
+const I={down:'M12 4v11M7 10l5 5 5-5M5 20h14',print:'M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z',tower:'M3 12h4l3-8 4 16 3-8h4',book:'M4 5h16M4 12h16M4 19h10',plus:'M12 5v14M5 12h14',rail:'M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM4 10h16M8 21l2-4M16 21l-2-4M8 14h.01M16 14h.01',alert:'M12 3l10 18H2zM12 10v4M12 17.5v.01',clock:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',audit:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',gear:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',search:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4',truck:'M2 6h11v10H2zM13 10h4l4 4v2h-8M6 19a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM17 19a2 2 0 1 0 0-4a2 2 0 1 0 0 4z',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',flag:'M5 21V4h11l-2 4 2 4H5',doc:'M6 3h9l4 4v14H6zM14 3v5h5',up:'M12 16V4M6 10l6-6 6 6M4 20h16',pin:'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',back:'M15 5l-7 7 7 7',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'};
 const ic=(n,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 
 /* ---------- reference data ---------- */
@@ -422,6 +428,7 @@ function expB(b){
  return null}
 const lastB=b=>b.ewb.partB[b.ewb.partB.length-1];
 const dwellStart=b=>b.stage==='terminal'?b.gi:b.stage==='arrived'?b.arr:null;
+const TABS=['ewb','lr','rail','loc','ch'];
 const ETY={partb:{t:'Part B not updated',c:'r',fix:'File Part B'},extfail:{t:'Auto-extension failed',c:'r',fix:'Retry extension'},dwell:{t:'Over free time',c:'a',fix:'Acknowledge'}};
 const ORDER=Object.keys(ETY);
 const failNow=b=>!!(b.ewb.fail&&b.ewb.fail.exp===b.ewb.exp);
@@ -563,7 +570,7 @@ function pBookings(){
  return `<div class="ph"><div><h1>Bookings</h1><p class="sub">One booking per container: invoice, EWB, LR (road) and RR (rail)${q?` · search “${esc(q)}” <a href="#bookings" data-a="clearq">clear</a>`:''}</p></div><div class="acts"><a class="btn" href="#new">${ic('plus',16)}New booking</a></div></div>
  <div class="fl">${fs.map(([k,t])=>`<button class="pill ${stF===k?'on':''}" data-a="flt" data-s="${k}">${t} <span class="num">${base.filter(b=>k==='all'||b.stage===k).length}</span></button>`).join('')}</div>
  <section class="card scroll"><table><thead><tr><th>Container</th><th>Route</th><th>Stage</th><th>e-Way Bill</th><th>LR (road)</th><th>RR / FNR (rail)</th></tr></thead><tbody>
- ${L.map(b=>{const rk=rakeOf(b);return `<tr class="click" data-a="open" data-id="${b.id}"><td><span class="strong num">${fc(b.cont.no)}</span><div class="tiny num">${b.cont.size}ft · ${b.id}</div></td><td>${esc(b.o)} → ${esc(b.d)}<div class="tiny">${esc(b.consignor.name)}</div></td><td>${legs(b)}<div class="tiny">${esc(stageText(b))}</div></td><td><div class="num">${fe(b.ewb.no)}</div>${ewbBd(b)}</td><td class="num">${b.lr.no}<div class="tiny">v${lastRev(b)}</div></td><td>${rk?`<span class="num">RR ${rk.rr}</span><div class="tiny num">FNR ${rk.fnr}</div>`:'<span class="tiny">Not linked yet</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="tiny">No bookings match.</td></tr>'}
+ ${L.map(b=>{const rk=rakeOf(b);return `<tr class="click" data-a="open" data-id="${b.id}"><td><span class="strong num">${fc(b.cont.no)}</span><div class="tiny num">${b.cont.size}ft · ${b.id}</div></td><td>${esc(b.o)} → ${esc(b.d)}<div class="tiny">${esc(b.consignor.name)}</div></td><td>${legs(b)}<div class="tiny">${esc(stageText(b))}</div></td><td><div class="num">${fe(b.ewb.no)}</div>${ewbBd(b)}</td><td class="num"><a href="#b-${b.id}/lr" class="lk" data-a="opentab" data-id="${b.id}" data-t="lr" title="Open LR">${b.lr.no}</a><div class="tiny">v${lastRev(b)}</div></td><td>${rk?`<a href="#b-${b.id}/rail" class="lk num" data-a="opentab" data-id="${b.id}" data-t="rail" title="Open rail details">RR ${rk.rr}</a><div class="tiny num">FNR ${rk.fnr}</div>`:'<span class="tiny">Not linked yet</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="tiny">No bookings match.</td></tr>'}
  </tbody></table></section>`;
 }
 
@@ -615,7 +622,7 @@ function dTab(b){
   <div><h3 class="mb8">Part B history</h3><div class="card scroll"><table><thead><tr><th>Filed</th><th>Mode</th><th>Vehicle / RR</th><th>From place</th><th>GSP ack</th></tr></thead><tbody>${e.partB.map(p=>`<tr><td class="num">${fdt(p.at)}</td><td>${bd(p.mode==='Rail'?'o':'n',p.mode)}</td><td class="num strong">${esc(p.ref)}</td><td>${esc(p.place)}</td><td class="num tiny">${p.ack}</td></tr>`).join('')}</tbody></table></div></div>
   <div><h3 class="mb8">Extension log</h3>${e.ext.length?`<div class="card scroll"><table><thead><tr><th>Filed</th><th>From place</th><th>Remaining</th><th>New validity</th><th>Filed by</th></tr></thead><tbody>${e.ext.slice().reverse().map(y=>`<tr><td class="num">${fdt(y.at)}</td><td>${esc(y.from)}</td><td class="num">${y.km} km</td><td class="num">${fdt(y.newExp)}</td><td>${esc(y.by)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tiny">No extensions yet.</p>'}</div></div>`}
  if(tab==='lr'){const cur=lastRev(b),v=lrRev&&b.lr.revs.some(r=>r.v===lrRev)?lrRev:cur;
-  return `<div class="pad" style="display:grid;gap:14px"><div class="acts">${b.lr.revs.slice().reverse().map(r=>`<button class="pill ${r.v===v?'on':''}" data-a="lrv" data-v="${r.v}">v${r.v}${r.v===cur?' · current':' · superseded'}</button>`).join('')}<button class="ghost sm" data-a="copytrack" data-id="${b.id}">${ic('link',14)}Copy tracking link</button></div>${lrDoc(b,v)}</div>`}
+  return `<div class="pad" style="display:grid;gap:14px"><div class="acts">${b.lr.revs.slice().reverse().map(r=>`<button class="pill ${r.v===v?'on':''}" data-a="lrv" data-v="${r.v}">v${r.v}${r.v===cur?' · current':' · superseded'}</button>`).join('')}<span style="flex:1 1 0"></span><button class="sec sm" data-a="lrpdf" data-id="${b.id}" data-v="${v}">${ic('down',14)}Download PDF</button><button class="sec sm" data-a="lrprint">${ic('print',14)}Print</button><button class="ghost sm" data-a="copytrack" data-id="${b.id}">${ic('link',14)}Copy tracking link</button></div>${lrDoc(b,v)}</div>`}
  if(tab==='rail'){
   if(!rk){if(b.stage==='road1')return `<p class="pad tiny">RR and FNR can be entered once the container reaches ${esc(b.o)}.</p>`;
    return `<form data-f="raillink" data-id="${b.id}" class="pad" style="display:grid;gap:12px;max-width:580px"><div class="fg"><label>RR number (FOIS)<input name="rr" inputmode="numeric" placeholder="9 digits"></label><label>FNR<input name="fnr" inputmode="numeric" placeholder="11 digits"></label></div><p class="err" id="rerr"></p><div><button type="submit">Link and file Part B</button></div></form>`}
@@ -640,9 +647,9 @@ function lrDoc(b,v){
  const cur=lastRev(b),sup=v!==cur,c=b.ch,t2=v==='1.0'?null:b.t2,tok=b.id.slice(-4)+b.ewb.no.slice(-4);
  return `<article class="paper">${sup?'<div class="stamp">SUPERSEDED</div>':''}
  <div class="lrh"><div style="display:flex;gap:12px;align-items:center"><div class="mark" style="width:46px;height:46px;font-size:16px">RL</div><div><div style="font-size:17px;font-weight:700;color:#111">${RELINK.name}</div><div class="tiny">GSTIN ${RELINK.gstin} · Mumbai, Maharashtra</div></div></div>
- <div style="text-align:right"><div style="font-weight:700;font-size:15px">LORRY RECEIPT</div><div class="num">${b.lr.no}</div><div class="tiny">Rev v${v} · ${fd(b.lr.revs.find(r=>r.v===v).at)} · Consignor copy</div></div></div>
+ <div style="text-align:right"><div style="font-weight:700;font-size:15px">LORRY RECEIPT</div><div class="num">${b.lr.no}</div><div class="tiny">Rev v${v} · ${fd(b.lr.revs.find(r=>r.v===v).at)}</div></div></div>
  <div class="lrg"><div class="box"><small>CONSIGNOR</small><b>${esc(b.consignor.name)}</b><br>${esc(b.consignor.city)}<br>GSTIN ${esc(b.consignor.gstin)}</div><div class="box"><small>CONSIGNEE</small><b>${esc(b.consignee.name)}</b><br>${esc(b.consignee.city)}<br>GSTIN ${esc(b.consignee.gstin)}</div>
- <div class="box" style="display:flex;gap:12px;justify-content:space-between"><div><small>TRACK THIS CONSIGNMENT</small>Scan for status and EWB validity.<br><span class="tiny">relink.freightflow.in/t/${tok}</span></div><div class="qr" data-q="https://relink.freightflow.in/t/${tok}"></div></div></div>
+ <div class="box" style="display:flex;gap:12px;justify-content:space-between"><div style="min-width:0"><small>TRACK THIS CONSIGNMENT</small>Scan for status and EWB validity.<br><span class="tiny" style="word-break:break-all">relink.freightflow.in/t/${tok}</span></div><div class="qr" data-q="https://relink.freightflow.in/t/${tok}"></div></div></div>
  <div class="scroll"><table><thead><tr><th>Leg</th><th>From → to</th><th>Truck</th><th>Driver</th></tr></thead><tbody>
  <tr><td><b>Leg 1 · first mile</b></td><td>${esc(b.oc)} → ${esc(b.o)}</td><td>${esc(b.t1.no)}</td><td>${esc(b.t1.drv)} · ${esc(b.t1.mob)}</td></tr>
  <tr><td><b>Leg 2 · last mile</b></td><td>${esc(b.d)} → ${esc(b.dc)}</td><td>${t2?esc(t2.no):'To be added (new revision)'}</td><td>${t2?esc(t2.drv)+' · '+esc(t2.mob):''}</td></tr></tbody></table></div>
@@ -734,7 +741,7 @@ function render(){
  else{
   let cur=h||USERS[S.user].home;
   let body;
-  if(cur.startsWith('b-')){body=pDetail(cur.slice(2));cur='bookings'}
+  if(cur.startsWith('b-')){const [id,t]=cur.slice(2).split('/');if(t&&TABS.includes(t))tab=t;body=pDetail(id);cur='bookings'}
   else body=({tower:pTower,bookings:pBookings,new:pNew,rail:pRail,exceptions:pExceptions,extend:pExtend,settings:pSettings}[cur]||pTower)();
   html=shell(cur,body);
  }
@@ -748,6 +755,22 @@ function render(){
 }
 
 /* ---------- handlers ---------- */
+async function lrPdf(b,v,el){
+ if(!window.jspdf||!window.html2canvas){toast('PDF tools did not load. Use Print and choose Save as PDF.');return}
+ const src=document.querySelector('.paper');if(!src)return;
+ const lbl=el.innerHTML;el.disabled=true;el.textContent='Preparing PDF…';
+ const cl=src.cloneNode(true);cl.classList.add('pdfclone');document.body.appendChild(cl);
+ try{
+  const cv=await html2canvas(cl,{scale:2,backgroundColor:'#ffffff',logging:false});
+  const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});const W=210,H=297,m=10;
+  let w=W-2*m,h=cv.height*w/cv.width;if(h>H-2*m){h=H-2*m;w=cv.width*h/cv.height}
+  pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-w)/2,m,w,h);
+  pdf.setProperties({title:'LR '+b.lr.no+' v'+v,author:RELINK.name});
+  pdf.save(b.lr.no.replace(/\//g,'-')+(v!==lastRev(b)?'-v'+v:'')+'.pdf');
+  toast('LR '+b.lr.no+' v'+v+' downloaded as PDF.');
+ }catch(e){toast('Could not create the PDF. Use Print and choose Save as PDF.')}
+ finally{cl.remove();el.disabled=false;el.innerHTML=lbl}
+}
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 function bk(id){return S.bookings.find(b=>b.id===id)}
 function retryExt(b){const x=extend(b,me()+' (retry)');delete b.ewb.fail;return x}
@@ -770,7 +793,10 @@ const A={
  flt:(d,el,e)=>{e.preventDefault();stF=d.s;go('bookings')},
  clearq:(d,el,e)=>{e.preventDefault();q='';render()},
  open:d=>{tab='ewb';go('b-'+d.id)},
- tab:d=>{tab=d.t;render()},
+ tab:d=>{tab=d.t;const id=location.hash.slice(3).split('/')[0];history.replaceState(null,'','#b-'+id+'/'+d.t);render()},
+ opentab:d=>{tab=d.t;go('b-'+d.id+'/'+d.t)},
+ lrprint:()=>window.print(),
+ lrpdf:(d,el)=>lrPdf(bk(d.id),d.v,el),
  rtf:d=>{rtF=d.s;render()},
  demoewb:d=>{nb={ewb:fe(d.n),st:'idle'};render();$('[data-f=fetch]').requestSubmit()},
  nbreset:()=>{nb={st:'idle'};render()},
