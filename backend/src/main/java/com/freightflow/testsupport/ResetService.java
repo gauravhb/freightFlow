@@ -24,13 +24,16 @@ public class ResetService {
     @Transactional
     public void resetToBaseTenants() {
         db.sql("""
-                truncate table gsp_call, audit_log, number_sequence, exception_ack, location_snapshot, location_event,
+                truncate table exception_owner, booking_block, rr_upload, gsp_call, audit_log, number_sequence, exception_ack, location_snapshot, location_event,
                   lr_version, lr, ewb_extension_failure, ewb_extension, ewb_partb, ewb, booking, rake_event, rake,
                   otp_challenge, app_user, tenant_settings, tenant restart identity cascade""").update();
         bootstrap.ensureRelink();
+        long relink = db.sql("select id from tenant where code = 'relink'").query(Long.class).single();
+        // Ops staff user (placeholder until Relink supplies its users).
+        bootstrap.createUser(relink, "rahul", "Rahul Patil", "OPS", "9820000003", "rahul@relinklogistics.in", TEST_PASSWORD);
         // A second tenant, used to prove tenant isolation.
         long acme = bootstrap.createTenant("acme", "Acme Rail Movers Pvt Ltd", "07AABCA1234F1Z5",
                 "Okhla Phase II, New Delhi", "+91 11 4000 0000", "ops@acmerail.in", "ACM", "RRL");
-        bootstrap.createUser(acme, "ravi", "Ravi Sharma", "9820000002", "ravi@acmerail.in", TEST_PASSWORD);
+        bootstrap.createUser(acme, "ravi", "Ravi Sharma", "ADMIN", "9820000002", "ravi@acmerail.in", TEST_PASSWORD);
     }
 }

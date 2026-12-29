@@ -84,8 +84,9 @@ class LrApiIT extends ApiIT {
     @DisplayName("LR-008 a superseded version downloads as <LR>-vX.pdf with the SUPERSEDED stamp")
     void supersededPdf() throws Exception {
         Api a = neha();
-        long id = book(a);
-        expectOk(a.put("/api/v1/bookings/" + id + "/charges", Map.of("firstMile", 7000, "rail", 23800, "lastMile", 6800)));
+        long id = bookArrived(a, "282000012", "26121130851");
+        expectOk(a.post("/api/v1/bookings/" + id + "/last-mile",
+                Map.of("vehicle", "RJ20GA4411", "driver", "Vinod Meena", "driverMobile", "9811122233")));
         Api.Res r = a.get("/api/v1/bookings/" + id + "/lr/versions/1.0/pdf");
         assertThat(r.header("Content-Disposition")).contains("RLM-26-27-MMB-000001-v1.0.pdf");
         try (PDDocument doc = Loader.loadPDF(r.bytes())) {
@@ -121,12 +122,16 @@ class LrApiIT extends ApiIT {
     }
 
     @Test
-    @DisplayName("LR-007 the QR / tracking link points at the public page of the booking")
+    @DisplayName("LR-007 the QR points at the LR link (road legs only), not the booking link")
     void trackingLink() {
         Api a = neha();
         long id = book(a);
         String url = a.get("/api/v1/bookings/" + id + "/lr").body().at("/versions/0/content/trackingUrl").asText();
-        String token = db.sql("select tracking_token from booking where id=?").param(id).query(String.class).single();
-        assertThat(url).isEqualTo("https://track.test/t/" + token);
+        String token = db.sql("select tracking_token from lr where booking_id=?").param(id).query(String.class).single();
+        assertThat(url).isEqualTo("https://track.test/t/lr/" + token);
+        var d = a.get("/api/v1/bookings/" + id).body();
+        assertThat(d.path("lrUrl").asText()).isEqualTo(url);
+        String bt = db.sql("select tracking_token from booking where id=?").param(id).query(String.class).single();
+        assertThat(d.path("bookingUrl").asText()).isEqualTo("https://track.test/t/b/" + bt);
     }
 }

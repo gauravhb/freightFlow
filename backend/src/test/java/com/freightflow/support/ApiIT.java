@@ -52,11 +52,35 @@ public abstract class ApiIT {
 
     protected Api neha() { return new Api(port).login("neha", PW); }
 
+    /** Ops staff user of Relink (AUTH-007). */
+    protected Api rahul() { return new Api(port).login("rahul", PW); }
+
     /** User of the second tenant ("acme"), for isolation tests. */
     protected Api ravi() { return new Api(port).login("ravi", PW); }
 
     /** A fresh 12-digit EWB number that the mock GSP assigns to the tenant. */
     protected String ewbNo() { return String.format("6122%08d", 50000000 + seq.getAndIncrement()); }
+
+    /**
+     * Registers an EWB with the mock GSP that is valid for 1 day (expires 17 Dec 2026 23:59 IST) and declares
+     * {@code declaredKm}; returns its number.
+     */
+    protected String shortEwb(int declaredKm) {
+        String no = ewbNo();
+        java.time.Instant gen = T0.minusSeconds(2400);
+        gsp.register(new com.freightflow.ewb.GspClient.EwbInfo(no, gen, com.freightflow.ewb.Validity.expiry(gen, 200),
+                declaredKm, "27AAPCR0094M1ZR", "Relink",
+                new com.freightflow.ewb.GspClient.Party("Kaveri Agro Exports", "06AAKCK1234L1Z5", "Kundli, HR", "Haryana", "131028"),
+                new com.freightflow.ewb.GspClient.Party("Metro Foods", "08AABCM9876N1Z2", "Kota, RJ", "Rajasthan", "324005"),
+                "INV/26-27/7788", LocalDate.of(2026, 12, 15), 1_500_000_00L, "Basmati rice", "1006", 400));
+        return no;
+    }
+
+    /** Books a given EWB (and optionally a given container) and returns the booking id. */
+    protected long bookEwb(Api a, String ewb, String container) {
+        return expectOk(a.post("/api/v1/bookings", bookingBody(ewb, container == null ? containerNo() : container)))
+                .at("/booking/id").asLong();
+    }
 
     /** A fresh valid ISO 6346 container number. */
     protected String containerNo() {
@@ -100,6 +124,15 @@ public abstract class ApiIT {
     protected long bookOnRail(Api a, String rr, String fnr) {
         long id = bookAtTerminal(a);
         expectOk(a.put("/api/v1/bookings/" + id + "/rail", java.util.Map.of("rrNo", rr, "fnr", fnr)));
+        return id;
+    }
+
+    /** Booking at the destination terminal: on rail, then the mock feed runs it in (30 h). */
+    protected long bookArrived(Api a, String rr, String fnr) {
+        long id = bookOnRail(a, rr, fnr);
+        clock.advance(java.time.Duration.ofHours(30));
+        expectOk(a.post("/api/v1/bookings/" + id + "/rail/events",
+                java.util.Map.of("station", "MLGC", "event", "Arrived", "at", clock.instant().toString())));
         return id;
     }
 

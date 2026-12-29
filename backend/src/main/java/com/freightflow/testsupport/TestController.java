@@ -121,6 +121,10 @@ public class TestController {
     /** Scripts the next GSP calls to fail: op FETCH | PARTB | EXTEND, kind TRANSIENT | REJECT. */
     @PostMapping("/gsp/fail")
     public Map<String, Object> fail(@RequestBody Fail r) {
+        if ("ALERT".equals(r.kind())) {
+            for (int i = 0; i < (r.times() == null ? 1 : r.times()); i++) gsp.alertNext(r.ewbNo()); // EWB-012
+            return Map.of("scheduled", true);
+        }
         gsp.failNext(MockGspClient.Op.valueOf(r.op()), MockGspClient.Failure.valueOf(r.kind()),
                 r.times() == null ? 1 : r.times(), r.ewbNo());
         return Map.of("scheduled", true);

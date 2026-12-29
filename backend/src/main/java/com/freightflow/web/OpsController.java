@@ -23,9 +23,11 @@ public class OpsController {
     private final ExceptionService exceptions;
     private final BookingRepo bookings;
     private final AppClock clock;
+    private final com.freightflow.rail.EtRrService etrr;
 
     public OpsController(RailService rail, ExtensionService extensions, ExceptionService exceptions, BookingRepo bookings,
-                         AppClock clock) {
+                         AppClock clock, com.freightflow.rail.EtRrService etrr) {
+        this.etrr = etrr;
         this.rail = rail;
         this.extensions = extensions;
         this.exceptions = exceptions;
@@ -37,6 +39,24 @@ public class OpsController {
     public List<RailService.TrackerRow> tracker(@RequestParam(required = false) String status,
                                                 @RequestParam(required = false) String q) {
         return rail.tracker(Current.tenantId(), status, q);
+    }
+
+    public record EtRrUpload(String fileName, String pdfBase64) {}
+
+    /** RAIL-012: upload and preview (nothing is linked yet). Base64 inside JSON keeps the JSON-only write rule. */
+    @PostMapping("/rail/ett-rr")
+    public com.freightflow.rail.EtRrService.Preview uploadEtRr(@RequestBody EtRrUpload r) {
+        return etrr.upload(Current.tenantId(), r.fileName(), r.pdfBase64(), Current.actor());
+    }
+
+    @GetMapping("/rail/ett-rr/{id}")
+    public com.freightflow.rail.EtRrService.Preview etRr(@PathVariable long id) { return etrr.preview(Current.tenantId(), id); }
+
+    public record EtRrConfirm(String fnr) {}
+
+    @PostMapping("/rail/ett-rr/{id}/confirm")
+    public com.freightflow.rail.EtRrService.Preview confirmEtRr(@PathVariable long id, @RequestBody(required = false) EtRrConfirm r) {
+        return etrr.confirm(Current.tenantId(), id, r == null ? null : r.fnr(), Current.actor());
     }
 
     @GetMapping("/extensions/upcoming")
@@ -63,6 +83,15 @@ public class OpsController {
     public Map<String, Object> ack(@RequestBody Ack r) {
         int n = exceptions.acknowledge(Current.tenantId(), r.keys(), Current.actor());
         return Map.of("acknowledged", n, "exceptions", exceptions.list(Current.tenantId(), null));
+    }
+
+    public record Take(String key) {}
+
+    /** EXC-013. */
+    @PostMapping("/exceptions/take")
+    public Map<String, Object> take(@RequestBody Take r) {
+        exceptions.take(Current.tenantId(), r.key(), Current.actor());
+        return Map.of("exceptions", exceptions.list(Current.tenantId(), null));
     }
 
     /** TWR-001..TWR-006. */

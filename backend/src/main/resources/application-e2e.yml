@@ -1,3 +1,4 @@
 # End-to-end test profile: movable clock, demo seed and /api/test/** endpoints.
 freightflow:
   jobs-enabled: false
+  rail-feed: mock

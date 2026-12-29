@@ -34,7 +34,7 @@ shared link, without a login.
 
 ### UI journeys
 - **TRK-UI-01** *Customer checks their container*: Neha copies the booking link from the booking header → a fresh browser context (no session, phone viewport) opens it → sees "On the train", last station and expected delivery → no prices or GSTIN visible.
-- **TRK-UI-02** *Consignee scans the LR*: Neha copies the LR link from the LR tab of a container on rail → a fresh phone context opens it → sees the LR number, first mile Delivered to terminal, last mile Not started → no train, RR or station shown.
+- **TRK-UI-02** *Consignee scans the LR*: Neha copies the LR link from the LR tab of a container on rail → a fresh phone context opens it → sees the LR number, first mile "At terminal", last mile "Not started" → no train, RR or station shown.
 
 ## Decision log
 - 2026-12-16: Public page, no login, for the first release.

@@ -27,8 +27,7 @@ public class TenantService {
     public record Tenant(long id, String code, String name, String gstin, String address, String phone, String email,
                          String lrPrefix, String serviceLine) {}
 
-    public record Settings(String lrTerms, int freeTimeHours, long groundRentPerDayPaise, String digestTime,
-                           String alertEmails, boolean loginPasswordEnabled, boolean loginOtpEnabled,
+    public record Settings(String lrTerms, int freeTimeHours, String alertEmails, boolean loginPasswordEnabled, boolean loginOtpEnabled,
                            String gspProvider, String gspMode, boolean gspCredentialsSupplied,
                            boolean autoExtendDefault) {}
 
@@ -43,15 +42,13 @@ public class TenantService {
     public Settings settings(long tenantId) {
         return db.sql("select * from tenant_settings where tenant_id = ?").param(tenantId)
                 .query((rs, n) -> new Settings(rs.getString("lr_terms"), rs.getInt("free_time_hours"),
-                        rs.getLong("ground_rent_per_day_paise"), rs.getString("digest_time"),
                         rs.getString("alert_emails"), rs.getBoolean("login_password_enabled"),
                         rs.getBoolean("login_otp_enabled"), rs.getString("gsp_provider"), rs.getString("gsp_mode"),
                         rs.getString("gsp_credentials_enc") != null, rs.getBoolean("auto_extend_default")))
                 .optional().orElseThrow(() -> ApiException.notFound("Settings"));
     }
 
-    public record SettingsUpdate(String lrTerms, int freeTimeHours, long groundRentPerDayRupees, String digestTime,
-                                 String alertEmails, boolean loginPasswordEnabled, boolean loginOtpEnabled,
+    public record SettingsUpdate(String lrTerms, int freeTimeHours, String alertEmails, boolean loginPasswordEnabled, boolean loginOtpEnabled,
                                  boolean autoExtendDefault) {}
 
     /** SET-002..SET-007. */
@@ -62,19 +59,15 @@ public class TenantService {
             throw ApiException.invalid("SIGN_IN_REQUIRED", "At least one sign-in method must stay on.");
         if (u.freeTimeHours() < 1 || u.freeTimeHours() > 720)
             throw ApiException.invalid("FREE_TIME_RANGE", "Free time must be between 1 and 720 hours.");
-        if (u.groundRentPerDayRupees() < 0)
-            throw ApiException.invalid("GROUND_RENT_RANGE", "Ground rent cannot be negative.");
         String terms = u.lrTerms() == null ? "" : u.lrTerms().trim();
         if (terms.length() > 2000) throw ApiException.invalid("TERMS_TOO_LONG", "Terms can be at most 2,000 characters.");
-        if (u.digestTime() == null || !u.digestTime().matches("([01]\\d|2[0-3]):[0-5]\\d"))
-            throw ApiException.invalid("DIGEST_TIME", "Digest time must be HH:MM.");
 
         Settings before = settings(t);
         db.sql("""
-                update tenant_settings set lr_terms=?, free_time_hours=?, ground_rent_per_day_paise=?, digest_time=?,
+                update tenant_settings set lr_terms=?, free_time_hours=?,
                   alert_emails=?, login_password_enabled=?, login_otp_enabled=?, auto_extend_default=?
                 where tenant_id=?""")
-                .params(terms, u.freeTimeHours(), u.groundRentPerDayRupees() * 100, u.digestTime(),
+                .params(terms, u.freeTimeHours(),
                         u.alertEmails() == null ? "" : u.alertEmails().trim(), u.loginPasswordEnabled(),
                         u.loginOtpEnabled(), u.autoExtendDefault(), t)
                 .update();
@@ -98,8 +91,6 @@ public class TenantService {
         List<String> c = new ArrayList<>();
         if (!Objects.equals(a.lrTerms(), b.lrTerms())) c.add("lrTerms");
         if (a.freeTimeHours() != b.freeTimeHours()) c.add("freeTimeHours " + a.freeTimeHours() + "→" + b.freeTimeHours());
-        if (a.groundRentPerDayPaise() != b.groundRentPerDayPaise()) c.add("groundRentPerDay");
-        if (!Objects.equals(a.digestTime(), b.digestTime())) c.add("digestTime");
         if (!Objects.equals(a.alertEmails(), b.alertEmails())) c.add("alertEmails");
         if (a.loginPasswordEnabled() != b.loginPasswordEnabled()) c.add("loginPasswordEnabled");
         if (a.loginOtpEnabled() != b.loginOtpEnabled()) c.add("loginOtpEnabled");

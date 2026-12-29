@@ -31,6 +31,14 @@ public class PublicController {
         return ResponseEntity.ok().header("Cache-Control", "no-store").body(tracking.track(token));
     }
 
+    /** TRK-010: the LR page. */
+    @GetMapping("/api/v1/public/track/lr/{token}")
+    public ResponseEntity<?> trackLr(@PathVariable String token, HttpServletRequest req) {
+        if (!allow(req.getRemoteAddr()))
+            return ApiErrorHandler.problem(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many requests. Try again in a minute.");
+        return ResponseEntity.ok().header("Cache-Control", "no-store").body(tracking.trackLr(token));
+    }
+
     /** Fixed one-minute window per IP (wall clock, not the business clock). */
     boolean allow(String ip) {
         long minute = System.currentTimeMillis() / 60_000;

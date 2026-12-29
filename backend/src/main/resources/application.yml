@@ -28,6 +28,8 @@ freightflow:
   secret-key: ${FF_SECRET_KEY:dev-only-change-me}
   bootstrap-password: ${FF_BOOTSTRAP_PASSWORD:relink@123}
   jobs-enabled: ${FF_JOBS_ENABLED:true}
+  # RAIL-005: none (production, until ULIP/FOIS) | mock (development and tests)
+  rail-feed: ${FF_RAIL_FEED:none}
 
 logging.level:
   org.springframework.security: WARN

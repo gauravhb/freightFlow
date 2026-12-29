@@ -38,7 +38,7 @@ public class LrService {
         this.props = props;
     }
 
-    public record Lr(long id, long bookingId, String lrNo, String currentVersion) {}
+    public record Lr(long id, long bookingId, String lrNo, String currentVersion, String trackingToken) {}
 
     public record Version(String version, Instant createdAt, String createdBy, String changeNote, boolean superseded,
                           Map<String, Object> content) {}
@@ -56,10 +56,11 @@ public class LrService {
     @Transactional(propagation = Propagation.MANDATORY)
     public Lr issue(Booking b, String actor) {
         String no = nextNumber(b.tenantId());
-        long id = db.sql("insert into lr(tenant_id, booking_id, lr_no, current_version) values (?,?,?,'1.0') returning id")
-                .params(b.tenantId(), b.id(), no).query(Long.class).single();
+        String token = token();
+        long id = db.sql("insert into lr(tenant_id, booking_id, lr_no, current_version, tracking_token) values (?,?,?,'1.0',?) returning id")
+                .params(b.tenantId(), b.id(), no, token).query(Long.class).single();
         insertVersion(b, id, no, "1.0", "Issued", actor);
-        return new Lr(id, b.id(), no, "1.0");
+        return new Lr(id, b.id(), no, "1.0", token);
     }
 
     /** LR-004: a change creates the next version; earlier versions are never touched. */
@@ -84,7 +85,29 @@ public class LrService {
         }
     }
 
-    public String trackingUrl(Booking b) { return props.publicBaseUrl() + "/t/" + b.trackingToken(); }
+    /** TRK-001: booking link (road and rail). */
+    public String bookingUrl(Booking b) { return props.publicBaseUrl() + "/t/b/" + b.trackingToken(); }
+
+    /** TRK-001, LR-007: LR link (road legs only); the LR's QR. */
+    public String lrUrl(long bookingId) { return props.publicBaseUrl() + "/t/lr/" + forBooking(bookingId).trackingToken(); }
+
+    private final java.security.SecureRandom random = new java.security.SecureRandom();
+
+    private String token() {
+        byte[] x = new byte[18]; // 144 bits (TRK-001)
+        random.nextBytes(x);
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(x);
+    }
+
+    /** LR of an LR-link token, if any (TRK-010). */
+    public java.util.Optional<Lr> byToken(String token) {
+        return db.sql("select * from lr where tracking_token = ?").param(token).query(LrService::mapLr).optional();
+    }
+
+    private static Lr mapLr(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        return new Lr(rs.getLong("id"), rs.getLong("booking_id"), rs.getString("lr_no"), rs.getString("current_version"),
+                rs.getString("tracking_token"));
+    }
 
     /** LR-001, LR-006: the document content, frozen at version time. No rail data. */
     Map<String, Object> content(Booking b, String lrNo, String version, Instant at) {
@@ -110,8 +133,13 @@ public class LrService {
         c.put("freight", Map.of("road", Money.inr(b.freightFirstMilePaise() + b.freightLastMilePaise()),
                 "leg1", Money.inr(b.freightFirstMilePaise()), "leg2", Money.inr(b.freightLastMilePaise())));
         c.put("terms", s.lrTerms());
-        c.put("trackingUrl", trackingUrl(b));
+        c.put("trackingUrl", props.publicBaseUrl() + "/t/lr/" + lrToken(lrNo, b)); // LR-007: the LR link
         return c;
+    }
+
+    private String lrToken(String lrNo, Booking b) {
+        return db.sql("select tracking_token from lr where tenant_id = ? and lr_no = ?").params(b.tenantId(), lrNo)
+                .query(String.class).single();
     }
 
     private static Map<String, Object> leg(String from, String to, String vehicle, String driver, String mobile) {
@@ -126,8 +154,7 @@ public class LrService {
 
     public Lr forBooking(long bookingId) {
         return db.sql("select * from lr where booking_id = ?").param(bookingId)
-                .query((rs, n) -> new Lr(rs.getLong("id"), rs.getLong("booking_id"), rs.getString("lr_no"),
-                        rs.getString("current_version")))
+                .query(LrService::mapLr)
                 .optional().orElseThrow(() -> ApiException.notFound("LR"));
     }
 

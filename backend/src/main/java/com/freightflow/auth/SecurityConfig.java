@@ -39,9 +39,15 @@ public class SecurityConfig {
                         .contentSecurityPolicy(c -> c.policyDirectives(
                                 "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
                                         + "script-src 'self'; frame-ancestors 'none'")))
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler((req, res, ex) -> { // AUTH-012
+                            res.setStatus(HttpStatus.FORBIDDEN.value());
+                            res.setContentType("application/problem+json");
+                            res.getWriter().write("{\"status\":403,\"code\":\"ADMIN_ONLY\",\"detail\":\"Settings are for Admins only.\"}");
+                        }))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/**", "/api/v1/public/**", "/api/test/**").permitAll()
+                        .requestMatchers("/api/v1/settings", "/api/v1/settings/**").hasRole("ADMIN") // AUTH-012, SET-009
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll());
         return http.build();

@@ -89,8 +89,9 @@ public class BookingService {
                   goods, hsn, packages, distance_km, origin_terminal, dest_terminal, first_mile_km, rail_km, last_mile_km,
                   container_no, container_size, seal_no, gross_weight_kg, payment_mode,
                   freight_first_mile_paise, freight_rail_paise, freight_last_mile_paise,
-                  fm_vehicle, fm_driver, fm_driver_mobile, tracking_token, created_by, created_at)
-                values (?,?,'road1',?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?,?,?,?) returning id""")
+                  fm_vehicle, fm_driver, fm_driver_mobile, tracking_token, created_by, created_at,
+                  consignor_state, consignor_pin, consignee_state, consignee_pin)
+                values (?,?,'road1',?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?) returning id""")
                 .params(tenantId, bookingNo, info.ewbNo(), info.invoiceNo(), info.invoiceDate(), info.invoiceValuePaise(),
                         info.consignor().name(), info.consignor().gstin(), info.consignor().city(),
                         info.consignee().name(), info.consignee().gstin(), info.consignee().city(),
@@ -98,12 +99,15 @@ public class BookingService {
                         route.firstMileKm(), route.railKm(), route.lastMileKm(),
                         container, r.containerSize(), r.sealNo().trim().toUpperCase(),
                         (int) Math.round(r.grossWeightTonnes() * 1000), r.paymentMode(),
-                        fm * 100, rail * 100, lm * 100, vehicle, r.driver().trim(), mobile, token(), actor, Db.ts(now))
+                        fm * 100, rail * 100, lm * 100, vehicle, r.driver().trim(), mobile, token(), actor, Db.ts(now),
+                        nz(info.consignor().state()), nz(info.consignor().pin()), nz(info.consignee().state()),
+                        nz(info.consignee().pin()))
                 .query(Long.class).single();
         ewbs.create(tenantId, id, info, tenants.settings(tenantId).autoExtendDefault());
         Booking b = repo.get(tenantId, id);
         lrs.issue(b, actor);
-        locations.add(tenantId, id, info.consignor().city(), "OPS", now, "Truck " + vehicle + " at consignor", actor);
+        locations.add(tenantId, id, info.consignor().city(), nz(info.consignor().state()), nz(info.consignor().pin()), "OPS",
+                now, "Truck " + vehicle + " at consignor", actor);
         audit.log(tenantId, actor, "Booking created, LR issued", id, bookingNo + " EWB " + info.ewbNo(), "Success");
         ewbs.file(b, "road1", vehicle, info.consignor().city(), actor); // BKG-005: failures raise an exception, not an error
         return b;
@@ -156,7 +160,8 @@ public class BookingService {
         db.sql("update booking set stage='delivered', delivered_at=?, pod_received_by=?, pod_note=? where id=?")
                 .params(Db.ts(now), r.receivedBy().trim(), r.note() == null ? "" : r.note().trim(), id).update();
         ewbs.close(id);
-        locations.add(tenantId, id, b.consigneeCity(), "OPS", now, "Delivered · POD received by " + r.receivedBy().trim(), actor);
+        locations.add(tenantId, id, b.consigneeCity(), b.consigneeState(), b.consigneePin(), "OPS", now,
+                "Delivered · POD received by " + r.receivedBy().trim(), actor);
         audit.log(tenantId, actor, "POD recorded, booking closed", id, r.receivedBy(), "Success");
         return repo.get(tenantId, id);
     }
@@ -172,22 +177,6 @@ public class BookingService {
     @Transactional
     public void markArrived(Booking b, Instant at) {
         db.sql("update booking set stage='arrived', arrived_at=? where id=? and stage='rail'").params(Db.ts(at), b.id()).update();
-    }
-
-    /** CHG-005: changing freight creates a new LR version. Amounts in rupees. */
-    @Transactional
-    public Booking updateFreight(long tenantId, long id, long fm, long rail, long lm, String actor) {
-        Booking b = repo.lock(tenantId, id);
-        if (!b.stage().isOpen()) throw ApiException.conflict("CHARGES_FINAL", "Charges are final after delivery.");
-        if (fm < 0 || rail < 0 || lm < 0) throw ApiException.invalid("BAD_FREIGHT", "Freight cannot be negative.");
-        if (fm * 100 == b.freightFirstMilePaise() && rail * 100 == b.freightRailPaise() && lm * 100 == b.freightLastMilePaise())
-            return b;
-        db.sql("update booking set freight_first_mile_paise=?, freight_rail_paise=?, freight_last_mile_paise=? where id=?")
-                .params(fm * 100, rail * 100, lm * 100, id).update();
-        Booking nb = repo.get(tenantId, id);
-        String v = lrs.revise(nb, "Freight changed", actor);
-        audit.log(tenantId, actor, "Freight changed, LR v" + v, id, fm + "/" + rail + "/" + lm, "Success");
-        return nb;
     }
 
     private static void requireStage(Booking b, Stage s, String msg) {
@@ -217,4 +206,6 @@ public class BookingService {
     private static boolean blank(String s) { return s == null || s.isBlank(); }
 
     private static long nn(Long v) { return v == null ? 0 : v; }
+
+    private static String nz(String v) { return v == null ? "" : v; }
 }

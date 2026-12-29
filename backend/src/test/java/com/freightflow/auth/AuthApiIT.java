@@ -29,7 +29,7 @@ class AuthApiIT extends ApiIT {
         assertThat(ok.header("Set-Cookie")).contains("FFSESSION").contains("HttpOnly").contains("SameSite=Lax");
         Api.Res me = a.get("/api/v1/me");
         assertThat(me.at("/user/name").asText()).isEqualTo("Neha Kulkarni");
-        assertThat(me.at("/user/role").asText()).isEqualTo("Relink Operations");
+        assertThat(me.at("/user/role").asText()).isEqualTo("Admin");
         assertThat(me.at("/tenant/gstin").asText()).isEqualTo("27AAPCR0094M1ZR");
     }
 

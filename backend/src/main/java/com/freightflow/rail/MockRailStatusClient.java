@@ -2,6 +2,7 @@ package com.freightflow.rail;
 
 import com.freightflow.common.AppClock;
 import com.freightflow.common.RouteCatalog;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -13,8 +14,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * Mock rail feed. A rake departs 6 h after its RR is first linked and runs at ~28 km/h through
  * the route's stations. Only events up to "now" are returned, deliberately in reverse order
  * (rail data arrives out of order: RAIL-006). Tests can add delays per FNR.
+ * <p>
+ * Development and tests only ({@code freightflow.rail-feed=mock}); never in production (RAIL-005).
  */
 @Component
+@ConditionalOnProperty(prefix = "freightflow", name = "rail-feed", havingValue = "mock")
 public class MockRailStatusClient implements RailStatusClient {
     static final Duration LOADING = Duration.ofHours(6);
     static final double KMH = 28.0;

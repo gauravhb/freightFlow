@@ -31,7 +31,7 @@ class LocationApiIT extends ApiIT {
         clock.setFixed(Ist.at(D17, 10, 0));
         expectOk(a.post("/api/v1/bookings/" + id + "/gate-in", Map.of())); // TERMINAL at 10:00
         clock.setFixed(Ist.at(D17, 12, 0));
-        expectOk(a.post("/api/v1/bookings/" + id + "/locations", Map.of("place", "Near DLIB gate", "note", "Called driver")));
+        expectOk(a.post("/api/v1/bookings/" + id + "/locations", Map.of("place", "Near DLIB gate", "state", "Haryana", "pin", "131028", "note", "Called driver")));
         clock.setFixed(Ist.at(D17, 21, 5));
         locations.runSnapshot();
         assertThat(snap(id, D16, "source")).isEqualTo("OPS");
@@ -99,7 +99,7 @@ class LocationApiIT extends ApiIT {
         clock.setFixed(Ist.at(D17, 22, 0));
         locations.runSnapshot();
         clock.setFixed(Ist.at(D17.plusDays(1), 9, 0));
-        Api.Res r = a.post("/api/v1/bookings/" + id + "/locations", Map.of("place", "NH48 near Rewari", "note", "Truck stopped"));
+        Api.Res r = a.post("/api/v1/bookings/" + id + "/locations", Map.of("place", "NH48 near Rewari", "state", "Haryana", "pin", "123401", "note", "Truck stopped"));
         assertThat(r.status()).isEqualTo(200);
         var rows = r.body();
         assertThat(rows.get(0).path("committed").asBoolean()).isFalse();
@@ -109,7 +109,36 @@ class LocationApiIT extends ApiIT {
         assertThat(rows.size()).isEqualTo(3);
         // future time rejected
         assertThat(a.post("/api/v1/bookings/" + id + "/locations",
-                Map.of("place", "X", "at", Ist.at(D17.plusDays(2), 9, 0).toString())).code()).isEqualTo("FUTURE_TIME");
+                Map.of("place", "X", "state", "Haryana", "pin", "123401", "at", Ist.at(D17.plusDays(2), 9, 0).toString())).code())
+                .isEqualTo("FUTURE_TIME");
         assertThat(ravi().post("/api/v1/bookings/" + id + "/locations", Map.of("place", "X")).status()).isEqualTo(404);
+    }
+
+    @Test
+    @DisplayName("LOC-IT-05 / LOC-009 each day carries what the EWB showed by the end of that day")
+    void ewbShowed() {
+        Api a = neha();
+        long id = bookEwb(a, shortEwb(900), null); // Part B road at Kundli on 16 Dec
+        clock.setFixed(Ist.at(D17, 10, 0));
+        expectOk(a.post("/api/v1/bookings/" + id + "/gate-in", Map.of()));
+        clock.setFixed(Ist.at(D17, 21, 5));
+        locations.runSnapshot();
+        var rows = a.get("/api/v1/bookings/" + id + "/locations").body();
+        assertThat(rows.findValuesAsText("ewbPlace")).containsOnly("Kundli, HR");
+        assertThat(rows.get(0).path("place").asText()).isEqualTo("DLIB"); // internal place differs from the EWB's
+    }
+
+    @Test
+    @DisplayName("LOC-IT-06 / LOC-001, LOC-008 a manual location needs a state and a 6-digit PIN")
+    void manualNeedsStateAndPin() {
+        Api a = neha();
+        long id = bookEwb(a, shortEwb(900), null);
+        String url = "/api/v1/bookings/" + id + "/locations";
+        assertThat(a.post(url, Map.of("place", "Rewari", "pin", "123401")).code()).isEqualTo("STATE_REQUIRED");
+        assertThat(a.post(url, Map.of("place", "Rewari", "state", "Haryana")).code()).isEqualTo("BAD_PIN");
+        assertThat(a.post(url, Map.of("place", "Rewari", "state", "Haryana", "pin", "12340")).code()).isEqualTo("BAD_PIN");
+        expectOk(a.post(url, Map.of("place", "Rewari", "state", "Haryana", "pin", "123401")));
+        assertThat(count("select count(*) from location_event where booking_id=? and state='Haryana' and pin='123401'", id)).isEqualTo(1);
+        assertThat(count("select count(*) from location_event where booking_id=? and source='OPS' and pin='131028'", id)).isEqualTo(1);
     }
 }

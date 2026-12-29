@@ -25,12 +25,16 @@ class ExtensionApiIT extends ApiIT {
 
     @Autowired ExtensionService extensions;
     @Autowired RailService rail;
+    @Autowired com.freightflow.location.LocationService locations;
 
-    private long bookShortEwb(Api a) {
+    private long bookShortEwb(Api a) { return bookShortEwb(a, 200); }
+
+    /** EWB valid for 1 day (expires 17 Dec 23:59) that declares {@code declaredKm}. */
+    private long bookShortEwb(Api a, int declaredKm) {
         String no = ewbNo();
-        gsp.register(new GspClient.EwbInfo(no, T0.minusSeconds(2400), Validity.expiry(T0.minusSeconds(2400), 200), 200,
-                "27AAPCR0094M1ZR", "Relink", new GspClient.Party("Kaveri Agro Exports", "06AAKCK1234L1Z5", "Kundli, HR"),
-                new GspClient.Party("Metro Foods", "08AABCM9876N1Z2", "Kota, RJ"), "INV/26-27/7788", D17.minusDays(2),
+        gsp.register(new GspClient.EwbInfo(no, T0.minusSeconds(2400), Validity.expiry(T0.minusSeconds(2400), 200), declaredKm,
+                "27AAPCR0094M1ZR", "Relink", new GspClient.Party("Kaveri Agro Exports", "06AAKCK1234L1Z5", "Kundli, HR", "Haryana", "131028"),
+                new GspClient.Party("Metro Foods", "08AABCM9876N1Z2", "Kota, RJ", "Rajasthan", "324005"), "INV/26-27/7788", D17.minusDays(2),
                 1_500_000_00L, "Basmati rice", "1006", 400));
         var body = bookingBody(no, containerNo());
         return expectOk(a.post("/api/v1/bookings", body)).at("/booking/id").asLong();
@@ -59,7 +63,7 @@ class ExtensionApiIT extends ApiIT {
     @DisplayName("EXT-IT-02 / EXT-003 new validity = 1 day per 200 km of remaining distance, ending 23:59 IST")
     void newValidity() {
         Api a = neha();
-        long id = bookShortEwb(a); // First mile, DLIB→MLGC: 38 + 564 + 42 = 644 km → 4 days
+        long id = bookShortEwb(a, 900); // First mile, DLIB→MLGC: 38 + 564 + 42 = 644 km (under the EWB's 900) → 4 days
         clock.setFixed(Ist.at(D17, 20, 0));
         extensions.runEngine();
         assertThat(expiry(id)).isEqualTo(Ist.endOfDay(D17.plusDays(4)));
@@ -103,7 +107,7 @@ class ExtensionApiIT extends ApiIT {
     }
 
     @Test
-    @DisplayName("EXT-IT-05 / EXT-008 a rejection raises Auto-extension failed; Retry files it and clears the exception")
+    @DisplayName("EXT-IT-05 / EXT-008 a rejection turns EWB expiring red; Retry files it and clears the exception")
     void failedThenRetry() {
         Api a = neha();
         long id = bookShortEwb(a);
@@ -112,7 +116,8 @@ class ExtensionApiIT extends ApiIT {
         assertThat(extensions.runEngine()).isZero();
         var exc = a.get("/api/v1/exceptions").body();
         assertThat(exc.size()).isEqualTo(1);
-        assertThat(exc.get(0).path("type").asText()).isEqualTo("EXTFAIL");
+        assertThat(exc.get(0).path("type").asText()).isEqualTo("EXPIRING");
+        assertThat(exc.get(0).path("tone").asText()).isEqualTo("r");
         assertThat(exc.get(0).path("action").asText()).isEqualTo("Retry extension");
         assertThat(extensions.runEngine()).isZero(); // no more automatic tries after a rejection
         assertThat(gsp.calls(MockGspClient.Op.EXTEND)).isEqualTo(1);
@@ -135,7 +140,9 @@ class ExtensionApiIT extends ApiIT {
             clock.advance(java.time.Duration.ofMinutes(15));
         }
         assertThat(gsp.calls(MockGspClient.Op.EXTEND)).isEqualTo(3);
-        assertThat(a.get("/api/v1/exceptions?type=EXTFAIL").body().size()).isEqualTo(1);
+        var x = a.get("/api/v1/exceptions?type=EXPIRING").body();
+        assertThat(x.size()).isEqualTo(1);
+        assertThat(x.get(0).path("tone").asText()).isEqualTo("r");
     }
 
     @Test
@@ -173,5 +180,69 @@ class ExtensionApiIT extends ApiIT {
         db.sql("update booking set stage='delivered', delivered_at=now() where id=?").param(id).update();
         clock.setFixed(Ist.endOfDay(D17.plusDays(4)).minusSeconds(3600));
         assertThat(extensions.runEngine()).isZero();
+    }
+
+    @Test
+    @DisplayName("EXT-IT-07 / EXT-003 remaining distance is capped at the EWB's declared distance")
+    void capAtDeclaredDistance() {
+        Api a = neha();
+        long id = bookShortEwb(a, 300); // computed 644 km from the first mile, EWB declares 300
+        clock.setFixed(Ist.at(D17, 20, 0));
+        assertThat(extensions.runEngine()).isEqualTo(1);
+        var log = a.get("/api/v1/bookings/" + id).body().at("/ewb/extensions/0");
+        assertThat(log.path("remainingKm").asInt()).isEqualTo(300);
+        assertThat(expiry(id)).isEqualTo(Ist.endOfDay(D17.plusDays(2)));
+        assertThat(gsp.requests(GspClient.ExtendRequest.class).get(0).remainingKm()).isEqualTo(300);
+    }
+
+    @Test
+    @DisplayName("EXT-IT-08 / EXT-012 truck leg: place, state, PIN, reason 99 and the vehicle number")
+    void requestOnTruck() {
+        Api a = neha();
+        bookShortEwb(a);
+        clock.setFixed(Ist.at(D17, 18, 0));
+        assertThat(extensions.runEngine()).isEqualTo(1);
+        var r = gsp.requests(GspClient.ExtendRequest.class).get(0);
+        assertThat(r.fromPlace()).isEqualTo("Kundli, HR");
+        assertThat(r.fromState()).isEqualTo("Haryana");
+        assertThat(r.fromPin()).isEqualTo("131028");
+        assertThat(r.consignmentStatus()).isEqualTo("M");
+        assertThat(r.transMode()).isEqualTo("ROAD");
+        assertThat(r.vehicleNo()).isEqualTo("HR 55 AB 1234");
+        assertThat(r.reasonCode()).isEqualTo("99");
+        assertThat(count("select count(*) from ewb_extension where from_pin='131028' and reason_code='99' and doc_no='HR 55 AB 1234'")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("EXT-IT-08 / EXT-012 on rail: mode Rail, the rail document number, reason 4 Transshipment")
+    void requestOnRail() {
+        Api a = neha();
+        long id = bookShortEwb(a);
+        expectOk(a.post("/api/v1/bookings/" + id + "/gate-in", Map.of()));
+        expectOk(a.put("/api/v1/bookings/" + id + "/rail", Map.of("rrNo", "282000012", "fnr", "26121130851")));
+        clock.setFixed(Ist.at(D17, 18, 0));
+        rail.pollRunning();
+        assertThat(extensions.runEngine()).isEqualTo(1);
+        var r = gsp.requests(GspClient.ExtendRequest.class).get(0);
+        assertThat(r.transMode()).isEqualTo("RAIL");
+        assertThat(r.transDocNo()).isEqualTo("FDLIB282000012");
+        assertThat(r.reasonCode()).isEqualTo("4");
+        assertThat(r.fromPin()).matches("\\d{6}");
+        assertThat(r.fromState()).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("EXT-012 a current place without PIN falls back to the latest place that has one, and says so")
+    void pinFallback() {
+        Api a = neha();
+        long id = bookShortEwb(a);
+        clock.setFixed(Ist.at(D17, 12, 0));
+        locations.add(1, id, "Dhaba near NH48", "OPS", clock.instant(), "Driver call", "Test");
+        clock.setFixed(Ist.at(D17, 18, 0));
+        assertThat(extensions.runEngine()).isEqualTo(1);
+        var r = gsp.requests(GspClient.ExtendRequest.class).get(0);
+        assertThat(r.fromPlace()).isEqualTo("Kundli, HR");
+        assertThat(r.fromPin()).isEqualTo("131028");
+        assertThat(r.remarks()).contains("No PIN for Dhaba near NH48");
     }
 }

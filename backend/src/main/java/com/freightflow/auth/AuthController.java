@@ -71,15 +71,14 @@ public class AuthController {
     public Map<String, Object> me() {
         Current.Principal p = Current.principal();
         TenantService.Tenant t = tenants.tenant(p.tenantId());
-        return Map.of("user", Map.of("name", p.fullName(), "username", p.username(), "role", roleLabel(t)),
+        return Map.of("user", Map.of("name", p.fullName(), "username", p.username(), "role", roleLabel(p.role()),
+                        "roleCode", p.role(), "admin", "ADMIN".equals(p.role())),
                 "tenant", Map.of("name", t.name(), "gstin", t.gstin(), "code", t.code()),
                 "now", clock.instant());
     }
 
-    /** Single persona for now (AUTH-007): "<Tenant short name> Operations". */
-    private static String roleLabel(TenantService.Tenant t) {
-        return t.name().split(" ")[0] + " Operations";
-    }
+    /** AUTH-007: Ops staff or Admin. */
+    static String roleLabel(String role) { return "ADMIN".equals(role) ? "Admin" : "Ops staff"; }
 
     private Map<String, Object> startSession(Current.Principal p, HttpServletRequest req, HttpServletResponse res) {
         HttpSession old = req.getSession(false);

@@ -26,7 +26,8 @@ class ExceptionApiIT extends ApiIT {
         gsp.failNext(MockGspClient.Op.PARTB, MockGspClient.Failure.REJECT, 1);
         a.put("/api/v1/bookings/" + id + "/rail", Map.of("rrNo", "282000012", "fnr", "26121130851"));
         var e = a.get("/api/v1/exceptions").body().get(0);
-        assertThat(e.path("title").asText()).isEqualTo("Part B not updated");
+        assertThat(e.path("title").asText()).isEqualTo("EWB gap");
+        assertThat(e.path("type").asText()).isEqualTo("PARTB");
         assertThat(e.path("tone").asText()).isEqualTo("r");
         assertThat(e.path("containerNo").asText()).isNotBlank();
         assertThat(e.path("since").asText()).isNotBlank();
@@ -35,18 +36,18 @@ class ExceptionApiIT extends ApiIT {
     }
 
     @Test
-    @DisplayName("EXC-IT-02 / EXC-003, EXC-005 over free time: acknowledge hides it; a new terminal stay raises it again")
+    @DisplayName("EXC-IT-02 / EXC-006, EXC-011 dwell over free time: acknowledge hides it; a new terminal stay raises it again")
     void dwell() {
         Api a = neha();
         long id = bookAtTerminal(a);
         clock.advance(Duration.ofHours(49));
-        var list = a.get("/api/v1/exceptions").body();
+        var list = a.get("/api/v1/exceptions?type=DWELL").body();
         assertThat(list.size()).isEqualTo(1);
         assertThat(list.get(0).path("type").asText()).isEqualTo("DWELL");
         assertThat(list.get(0).path("detail").asText()).isEqualTo("49h at DLIB · free time 48h");
         String key = list.get(0).path("key").asText();
         expectOk(a.post("/api/v1/exceptions/ack", Map.of("keys", List.of(key))));
-        assertThat(a.get("/api/v1/exceptions").body().size()).isZero();
+        assertThat(a.get("/api/v1/exceptions?type=DWELL").body().size()).isZero();
 
         expectOk(a.put("/api/v1/bookings/" + id + "/rail", Map.of("rrNo", "282000012", "fnr", "26121130851")));
         clock.advance(Duration.ofHours(30));
@@ -58,23 +59,25 @@ class ExceptionApiIT extends ApiIT {
     }
 
     @Test
-    @DisplayName("EXC-005, EXC-008 only Over free time can be acknowledged, in bulk; other tenants' keys are 404")
+    @DisplayName("EXC-011, EXC-015 only acknowledgeable items can be acknowledged, in bulk; other tenants' keys are 404")
     void ackRules() {
         Api a = neha();
         long b1 = bookAtTerminal(a), b2 = bookAtTerminal(a);
         clock.advance(Duration.ofHours(60));
-        List<String> keys = a.get("/api/v1/exceptions").body().findValuesAsText("key");
+        List<String> keys = a.get("/api/v1/exceptions?type=DWELL").body().findValuesAsText("key");
         assertThat(keys).hasSize(2);
-        assertThat(a.post("/api/v1/exceptions/ack", Map.of("keys", List.of("partb|" + b1 + "|X"))).code()).isEqualTo("NOT_ACKNOWLEDGEABLE");
+        String stale = a.get("/api/v1/exceptions?type=STALE").body().get(0).path("key").asText();
+        assertThat(a.post("/api/v1/exceptions/ack", Map.of("keys", List.of(stale))).code()).isEqualTo("NOT_ACKNOWLEDGEABLE");
+        assertThat(a.post("/api/v1/exceptions/ack", Map.of("keys", List.of("partb|" + b1 + "|X"))).status()).isEqualTo(404);
         assertThat(ravi().post("/api/v1/exceptions/ack", Map.of("keys", keys)).status()).isEqualTo(404);
         Api.Res r = a.post("/api/v1/exceptions/ack", Map.of("keys", keys));
         assertThat(r.at("/acknowledged").asInt()).isEqualTo(2);
-        assertThat(r.at("/exceptions").size()).isZero();
+        assertThat(r.at("/exceptions").findValuesAsText("type")).doesNotContain("DWELL");
         assertThat(b2).isNotEqualTo(b1);
     }
 
     @Test
-    @DisplayName("EXC-IT-03 / EXC-009 delivered bookings produce no exceptions; EXC-007 order by type then age")
+    @DisplayName("EXC-IT-03 / EXC-016 delivered bookings produce no exceptions; EXC-014 order by type then age")
     void deliveredAndOrder() {
         Api a = neha();
         long dwell = bookAtTerminal(a);
@@ -83,7 +86,7 @@ class ExceptionApiIT extends ApiIT {
         gsp.failNext(MockGspClient.Op.PARTB, MockGspClient.Failure.REJECT, 1);
         a.put("/api/v1/bookings/" + lag + "/rail", Map.of("rrNo", "282000055", "fnr", "26121130855"));
         var list = a.get("/api/v1/exceptions").body();
-        assertThat(list.findValuesAsText("type")).containsExactly("PARTB", "DWELL");
+        assertThat(list.findValuesAsText("type")).containsExactly("PARTB", "STALE", "DWELL");
         db.sql("update booking set stage='delivered' where id in (?,?)").params(dwell, lag).update();
         assertThat(a.get("/api/v1/exceptions").body().size()).isZero();
     }

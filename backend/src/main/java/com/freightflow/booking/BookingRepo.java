@@ -26,6 +26,11 @@ public class BookingRepo {
                 .query(Booking::map).optional().orElseThrow(() -> ApiException.notFound("Booking"));
     }
 
+    /** Any tenant's booking by id: only for public pages that already resolved a token. */
+    public Optional<Booking> byId(long id) {
+        return db.sql("select * from booking where id = ?").param(id).query(Booking::map).optional();
+    }
+
     public Optional<Booking> byToken(String token) {
         return db.sql("select * from booking where tracking_token = ?").param(token).query(Booking::map).optional();
     }

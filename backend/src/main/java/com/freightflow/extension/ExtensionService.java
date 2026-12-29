@@ -52,7 +52,8 @@ public class ExtensionService {
         this.clock = clock;
     }
 
-    public record Extension(Instant filedAt, String fromPlace, int remainingKm, String reason, Instant oldExpiry,
+    public record Extension(Instant filedAt, String fromPlace, String fromState, String fromPin, int remainingKm,
+                            String reason, String reasonCode, String remarks, String docNo, Instant oldExpiry,
                             Instant newExpiry, String filedBy, String gspRef) {}
 
     public record Failure(Instant expiry, String code, String message, int attempts, Instant firstAt, Instant lastAt) {}
@@ -60,8 +61,10 @@ public class ExtensionService {
     public List<Extension> log(long ewbId) {
         return db.sql("select * from ewb_extension where ewb_id = ? order by filed_at").param(ewbId)
                 .query((rs, n) -> new Extension(Db.instant(rs, "filed_at"), rs.getString("from_place"),
-                        rs.getInt("remaining_km"), rs.getString("reason"), Db.instant(rs, "old_expiry"),
-                        Db.instant(rs, "new_expiry"), rs.getString("filed_by"), rs.getString("gsp_ref")))
+                        rs.getString("from_state"), rs.getString("from_pin"), rs.getInt("remaining_km"),
+                        rs.getString("reason"), rs.getString("reason_code"), rs.getString("remarks"), rs.getString("doc_no"),
+                        Db.instant(rs, "old_expiry"), Db.instant(rs, "new_expiry"), rs.getString("filed_by"),
+                        rs.getString("gsp_ref")))
                 .list();
     }
 
@@ -79,8 +82,13 @@ public class ExtensionService {
         return f != null && f.attempts() >= MAX_ATTEMPTS;
     }
 
-    /** Remaining road+rail distance from where the container is now (as in the prototype). */
+    /** EXT-003: remaining road+rail distance from where the container is now, never more than the EWB's distance. */
     public int remainingKm(Booking b) {
+        return Math.min(rawRemainingKm(b), b.distanceKm());
+    }
+
+    /** Remaining distance by stage (as in the prototype), before the EWB cap. */
+    int rawRemainingKm(Booking b) {
         return switch (b.stage()) {
             case road1 -> b.firstMileKm() + b.railKm() + b.lastMileKm();
             case terminal -> b.railKm() + b.lastMileKm();
@@ -104,6 +112,23 @@ public class ExtensionService {
     static String reason(Stage s) { return s.onTruck() ? "In transit" : "Transshipment"; }
 
     /**
+     * EXT-012 conveyance and reason for the container's stage. Mapping to be verified in the GSP sandbox:
+     * truck = in movement by road, reason 99 Others; terminal = in transit (warehouse), reason 4 Transshipment;
+     * rail = in movement by rail with the rail document number, reason 4.
+     */
+    record Conveyance(String consignmentStatus, String transitType, String mode, String vehicleNo, String docNo,
+                      String reasonCode, String remarks) {}
+
+    static Conveyance conveyance(Booking b, String railDocNo) {
+        return switch (b.stage()) {
+            case road1 -> new Conveyance("M", "", "ROAD", b.fmVehicle(), "", "99", "In transit by road");
+            case road2, delivered -> new Conveyance("M", "", "ROAD", b.lmVehicle(), "", "99", "In transit by road");
+            case terminal, arrived -> new Conveyance("T", "W", "", "", "", "4", "Transshipment at terminal");
+            case rail -> new Conveyance("M", "", "RAIL", "", railDocNo == null ? "" : railDocNo, "4", "In transit by rail");
+        };
+    }
+
+    /**
      * Files one extension now (engine, manual or retry). EXT-003, EXT-004, EXT-006, EXT-009.
      * Returns the extension, or null if the GSP failed (failure is recorded).
      */
@@ -117,24 +142,32 @@ public class ExtensionService {
                     + Ist.formatDateTime(Validity.windowOpens(e.expiresAt())) + " to "
                     + Ist.formatDateTime(Validity.windowCloses(e.expiresAt())) + ").");
         int km = remainingKm(b);
-        String from = locations.currentPlace(b);
+        LocationService.PlaceNow here = locations.currentForExtension(b);
+        String from = here.place();
         String reason = reason(b.stage());
+        Conveyance cv = conveyance(b, b.rakeId() == null ? null : rail.rake(b.rakeId()).docNo());
+        String remarks = here.note() == null ? cv.remarks() : cv.remarks() + " (" + here.note() + ")";
         Instant newExpiry = Validity.expiry(now, km);
         String gstin = tenants.tenant(b.tenantId()).gstin();
-        var req = new GspClient.ExtendRequest(e.ewbNo(), from, km, reason, newExpiry);
+        var req = new GspClient.ExtendRequest(e.ewbNo(), from, here.state(), here.pin(), km, cv.consignmentStatus(),
+                cv.transitType(), cv.mode(), cv.vehicleNo(), cv.docNo(), cv.reasonCode(), remarks, newExpiry);
         try {
             GspClient.ExtendResult res = ewbs.call(b.tenantId(), "EXTEND", e.ewbNo(), req, () -> gsp.extend(gstin, req));
             int ins = db.sql("""
-                    insert into ewb_extension(tenant_id, ewb_id, filed_at, from_place, remaining_km, reason, old_expiry, new_expiry, filed_by, gsp_ref)
-                    values (?,?,?,?,?,?,?,?,?,?) on conflict (ewb_id, old_expiry) do nothing""")
-                    .params(b.tenantId(), e.id(), Db.ts(now), from, km, reason, Db.ts(e.expiresAt()), Db.ts(res.validUntil()),
-                            actor, res.reference()).update();
+                    insert into ewb_extension(tenant_id, ewb_id, filed_at, from_place, from_state, from_pin, remaining_km,
+                      reason, reason_code, remarks, doc_no, old_expiry, new_expiry, filed_by, gsp_ref)
+                    values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict (ewb_id, old_expiry) do nothing""")
+                    .params(b.tenantId(), e.id(), Db.ts(now), from, here.state(), here.pin(), km, reason, cv.reasonCode(),
+                            remarks, cv.docNo().isEmpty() ? cv.vehicleNo() : cv.docNo(), Db.ts(e.expiresAt()),
+                            Db.ts(res.validUntil()), actor, res.reference()).update();
             if (ins == 0) return null; // already filed for this expiry (EXT-006)
             ewbs.setExpiry(e.id(), res.validUntil());
             audit.log(b.tenantId(), actor, "EWB validity extended", b.id(), "EXTENDVALIDITY ewbNo=" + e.ewbNo()
-                    + " fromPlace=" + from + " remainingKm=" + km + " reason=" + reason,
+                    + " fromPlace=" + from + " " + here.state() + " " + here.pin() + " remainingKm=" + km + " reason="
+                    + cv.reasonCode() + " " + reason,
                     "Success · valid until " + Ist.formatDateTime(res.validUntil()));
-            return new Extension(now, from, km, reason, e.expiresAt(), res.validUntil(), actor, res.reference());
+            return new Extension(now, from, here.state(), here.pin(), km, reason, cv.reasonCode(), remarks,
+                    cv.docNo().isEmpty() ? cv.vehicleNo() : cv.docNo(), e.expiresAt(), res.validUntil(), actor, res.reference());
         } catch (GspException ex) {
             db.sql("""
                     insert into ewb_extension_failure(tenant_id, ewb_id, expiry, code, message, attempts, first_at, last_at)

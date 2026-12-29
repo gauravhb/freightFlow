@@ -23,40 +23,60 @@ public class LocationService {
     private final BookingRepo bookings;
     private final AppClock clock;
     private final AuditService audit;
+    private final com.freightflow.ewb.EwbService ewbs;
 
-    public LocationService(JdbcClient db, BookingRepo bookings, AppClock clock, AuditService audit) {
+    public LocationService(JdbcClient db, BookingRepo bookings, AppClock clock, AuditService audit,
+                           com.freightflow.ewb.EwbService ewbs) {
+        this.ewbs = ewbs;
         this.db = db;
         this.bookings = bookings;
         this.clock = clock;
         this.audit = audit;
     }
 
-    public record Event(long id, String place, String source, Instant eventAt, String note, String createdBy) {}
+    public record Event(long id, String place, String state, String pin, String source, Instant eventAt, String note,
+                        String createdBy) {}
 
     public record Snapshot(LocalDate day, String place, String source, Instant eventAt, String note) {}
 
     private static Event mapEvent(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
-        return new Event(rs.getLong("id"), rs.getString("place"), rs.getString("source"), Db.instant(rs, "event_at"),
-                rs.getString("note"), rs.getString("created_by"));
+        return new Event(rs.getLong("id"), rs.getString("place"), rs.getString("state"), rs.getString("pin"),
+                rs.getString("source"), Db.instant(rs, "event_at"), rs.getString("note"), rs.getString("created_by"));
+    }
+
+    /** LOC-001: state and PIN come from the place catalog (terminals, stations); blank when unknown. */
+    @Transactional
+    public void add(long tenantId, long bookingId, String place, String source, Instant at, String note, String actor) {
+        Places.Place p = Places.find(place).orElse(null);
+        add(tenantId, bookingId, place, p == null ? "" : p.state(), p == null ? "" : p.pin(), source, at, note, actor);
     }
 
     @Transactional
-    public void add(long tenantId, long bookingId, String place, String source, Instant at, String note, String actor) {
-        db.sql("insert into location_event(tenant_id, booking_id, place, source, event_at, note, created_by, created_at) values (?,?,?,?,?,?,?,?)")
-                .params(tenantId, bookingId, place, source, Db.ts(at), note == null ? "" : note, actor, Db.ts(clock.instant()))
+    public void add(long tenantId, long bookingId, String place, String state, String pin, String source, Instant at,
+                    String note, String actor) {
+        db.sql("""
+                insert into location_event(tenant_id, booking_id, place, state, pin, source, event_at, note, created_by, created_at)
+                values (?,?,?,?,?,?,?,?,?,?)""")
+                .params(tenantId, bookingId, place, state == null ? "" : state, pin == null ? "" : pin, source, Db.ts(at),
+                        note == null ? "" : note, actor, Db.ts(clock.instant()))
                 .update();
     }
 
-    /** LOC-008: manual entry by ops. */
+    /** LOC-008: manual entry by ops; state and 6-digit PIN required (LOC-001). */
     @Transactional
-    public void addManual(long tenantId, long bookingId, String place, Instant at, String note, String actor) {
+    public void addManual(long tenantId, long bookingId, String place, String state, String pin, Instant at, String note,
+                          String actor) {
         Booking b = bookings.get(tenantId, bookingId);
         if (!b.stage().isOpen()) throw ApiException.conflict("BOOKING_CLOSED", "This booking is delivered.");
         if (place == null || place.isBlank()) throw ApiException.invalid("PLACE_REQUIRED", "Enter the place.");
+        if (state == null || !Places.STATES.contains(state.trim()))
+            throw ApiException.invalid("STATE_REQUIRED", "Choose the state.");
+        if (pin == null || !pin.trim().matches("[1-9]\\d{5}"))
+            throw ApiException.invalid("BAD_PIN", "Enter the 6-digit PIN code.");
         Instant when = at == null ? clock.instant() : at;
         if (when.isAfter(clock.instant())) throw ApiException.invalid("FUTURE_TIME", "The time cannot be in the future.");
         if (when.isBefore(b.createdAt())) throw ApiException.invalid("BEFORE_BOOKING", "The time is before the booking was made.");
-        add(tenantId, bookingId, place.trim(), "OPS", when, note, actor);
+        add(tenantId, bookingId, place.trim(), state.trim(), pin.trim(), "OPS", when, note, actor);
         audit.log(tenantId, actor, "Location added", bookingId, place.trim(), "Saved");
     }
 
@@ -70,6 +90,29 @@ public class LocationService {
         return db.sql("select place from location_event where booking_id = ? order by event_at desc, id desc limit 1")
                 .param(b.id()).query(String.class).optional().orElse(b.consignorCity());
     }
+
+    /** Where the container is, with state and PIN for the extension request (EXT-012). */
+    public record PlaceNow(String place, String state, String pin, String note) {}
+
+    /**
+     * EXT-012: latest place; if it has no state/PIN, the latest earlier place that has them is used (and said so);
+     * failing that, the consignor's address from the EWB.
+     */
+    public PlaceNow currentForExtension(Booking b) {
+        List<Event> evs = events(b.id());
+        Event latest = evs.isEmpty() ? null : evs.get(evs.size() - 1);
+        if (latest != null && pinOk(latest.pin())) return new PlaceNow(latest.place(), latest.state(), latest.pin(), null);
+        for (int i = evs.size() - 2; i >= 0; i--) {
+            Event e = evs.get(i);
+            if (pinOk(e.pin()))
+                return new PlaceNow(e.place(), e.state(), e.pin(), "No PIN for " + (latest == null ? "current place" : latest.place())
+                        + "; used " + e.place());
+        }
+        return new PlaceNow(latest != null ? latest.place() : b.consignorCity(), b.consignorState(), b.consignorPin(),
+                "No PIN for current place; used the consignor's address");
+    }
+
+    private static boolean pinOk(String pin) { return pin != null && pin.matches("\\d{6}"); }
 
     public List<Snapshot> snapshots(long bookingId) {
         return db.sql("select * from location_snapshot where booking_id = ? order by day desc").param(bookingId)
@@ -129,20 +172,22 @@ public class LocationService {
 
     // ---------- history view (LOC-007, LOC-006) ----------
 
+    /** {@code ewbPlace}: what the EWB showed by the end of that day (LOC-009). */
     public record Row(String day, String place, String source, String time, String note, boolean committed,
-                      String correction) {}
+                      String correction, String ewbPlace) {}
 
     public List<Row> history(long tenantId, long bookingId) {
         Booking b = bookings.get(tenantId, bookingId);
         List<Event> evs = events(b.id());
         List<Row> rows = new ArrayList<>();
         List<Snapshot> snaps = snapshots(b.id());
+        List<com.freightflow.ewb.EwbService.FiledPlace> filed = ewbs.filedPlaces(b.id());
         LocalDate lastCommitted = snaps.isEmpty() ? null : snaps.get(0).day();
         // Today's (or any uncommitted day's) latest event first, marked not yet committed.
         evs.stream().filter(e -> lastCommitted == null || Ist.date(e.eventAt()).isAfter(lastCommitted))
                 .max(Comparator.comparing(Event::eventAt))
                 .ifPresent(e -> rows.add(new Row(Ist.formatDate(e.eventAt()), e.place(), label(e.source()),
-                        Ist.formatDateTime(e.eventAt()), e.note(), false, null)));
+                        Ist.formatDateTime(e.eventAt()), e.note(), false, null, ewbPlaceBy(filed, clock.instant()))));
         for (Snapshot s : snaps) {
             Instant ds = Ist.at(s.day(), 0, 0), de = Ist.at(s.day().plusDays(1), 0, 0);
             int committedRank = PRECEDENCE.getOrDefault(s.source(), 0);
@@ -154,9 +199,17 @@ public class LocationService {
                             + Ist.formatDateTime(e.eventAt()))
                     .orElse(null);
             rows.add(new Row(Ist.formatDate(Ist.at(s.day(), 12, 0)), s.place(), label(s.source()),
-                    s.eventAt() == null ? "" : Ist.formatDateTime(s.eventAt()), s.note(), true, correction));
+                    s.eventAt() == null ? "" : Ist.formatDateTime(s.eventAt()), s.note(), true, correction,
+                    ewbPlaceBy(filed, de)));
         }
         return rows;
+    }
+
+    /** LOC-009: from-place of the latest Part B / extension filed before {@code until}. */
+    static String ewbPlaceBy(List<com.freightflow.ewb.EwbService.FiledPlace> filed, Instant until) {
+        String place = null;
+        for (var f : filed) if (f.at() != null && f.at().isBefore(until)) place = f.place();
+        return place;
     }
 
     static String label(String source) { return SOURCE_LABEL.getOrDefault(source, "No movement"); }

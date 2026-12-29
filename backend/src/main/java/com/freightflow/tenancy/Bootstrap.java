@@ -35,8 +35,8 @@ public class Bootstrap {
         long t = createTenant("relink", "Relink Logistics and Multimodal Pvt Ltd", "27AAPCR0094M1ZR",
                 "Office 12, Sector 19D, Vashi, Navi Mumbai, MH 400703", "+91 22 4000 1200", "ops@relinklogistics.in",
                 "RLM", "MMB");
-        createUser(t, "neha", "Neha Kulkarni", "9820000001", "neha@relinklogistics.in", props.bootstrapPassword());
-        log.info("Created tenant 'relink' with user 'neha'.");
+        createUser(t, "neha", "Neha Kulkarni", "ADMIN", "9820000001", "neha@relinklogistics.in", props.bootstrapPassword());
+        log.info("Created tenant 'relink' with admin user 'neha'.");
     }
 
     public long createTenant(String code, String name, String gstin, String address, String phone, String email,
@@ -50,8 +50,10 @@ public class Bootstrap {
         return t;
     }
 
-    public void createUser(long tenantId, String username, String fullName, String mobile, String email, String password) {
+    /** AUTH-007: role OPS (Ops staff) or ADMIN. */
+    public void createUser(long tenantId, String username, String fullName, String role, String mobile, String email,
+                           String password) {
         db.sql("insert into app_user(tenant_id, username, full_name, role, mobile, email, password_hash) values (?,?,?,?,?,?,?)")
-                .params(tenantId, username, fullName, "OPS", mobile, email, encoder.encode(password)).update();
+                .params(tenantId, username, fullName, role, mobile, email, encoder.encode(password)).update();
     }
 }

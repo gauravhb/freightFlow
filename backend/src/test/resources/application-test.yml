@@ -1,5 +1,6 @@
 freightflow:
   jobs-enabled: false
+  rail-feed: mock
   bootstrap-password: relink@123
   public-base-url: https://track.test
 logging.level:

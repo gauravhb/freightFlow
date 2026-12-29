@@ -38,7 +38,7 @@ class BookingApiIT extends ApiIT {
     }
 
     @Test
-    @DisplayName("BKG-IT-02 / BKG-002 an EWB naming another transporter blocks the booking; nothing is saved")
+    @DisplayName("BKG-IT-02 / BKG-002 an EWB naming another transporter blocks the booking; only the attempt is recorded")
     void notTransporter() {
         Api a = neha();
         Api.Res fetch = a.post("/api/v1/ewb/fetch", Map.of("ewbNo", "6122 2503 4410"));
@@ -50,6 +50,7 @@ class BookingApiIT extends ApiIT {
         assertThat(r.status()).isEqualTo(422);
         assertThat(count("select count(*) from booking")).isZero();
         assertThat(count("select count(*) from number_sequence")).isZero();
+        assertThat(count("select attempts from booking_block where ewb_no = '612225034410'")).isEqualTo(2);
     }
 
     @Test

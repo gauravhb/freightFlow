@@ -32,6 +32,20 @@ public class DemoSeeder {
 
     private record Leg(String o, String d, String oc, String dc, String os, String ds, int fm, int rail, int lm) {}
 
+    /** State and PIN of the demo cities (EXT-012). */
+    private static final Map<String, String[]> CITY = Map.of(
+            "Kundli, HR", new String[]{"Haryana", "131028"}, "Kota, RJ", new String[]{"Rajasthan", "324005"},
+            "Godavari, GJ", new String[]{"Gujarat", "382210"}, "Ludhiana, PB", new String[]{"Punjab", "141003"},
+            "Navi Mumbai, MH", new String[]{"Maharashtra", "400703"}, "Okhla, DL", new String[]{"Delhi", "110020"},
+            "Mundra, GJ", new String[]{"Gujarat", "370421"}, "Greater Noida, UP", new String[]{"Uttar Pradesh", "201310"},
+            "Jaipur, RJ", new String[]{"Rajasthan", "302001"}, "Hosur, TN", new String[]{"Tamil Nadu", "635109"});
+
+    private static GspClient.Party party(String name, String gstin, String city) {
+        String[] sp = CITY.getOrDefault(city, new String[]{"", ""});
+        if (city.equals("Chennai, TN")) sp = new String[]{"Tamil Nadu", "600001"};
+        return new GspClient.Party(name, gstin, city, sp[0], sp[1]);
+    }
+
     private static final Map<String, Leg> R = Map.of(
             "A", new Leg("DLIB", "MLGC", "Kundli, HR", "Kota, RJ", "HR", "RJ", 38, 564, 42),
             "B", new Leg("ICD Khodiyar", "ICD Ludhiana", "Godavari, GJ", "Ludhiana, PB", "GJ", "PB", 52, 1300, 48),
@@ -142,10 +156,10 @@ public class DemoSeeder {
             int km = r.fm() + r.rail() + r.lm();
             String ewbNo = sp.hero() ? "612225030971" : "61" + digits(rnd, 10);
             Instant gen = sp.created().minus(Duration.ofMinutes(40));
-            var consignor = sp.hero() ? new GspClient.Party("ASR Cotton", "24AAKFA5512J1Z3", r.oc())
-                    : new GspClient.Party(pick(rnd, CONSIGNORS), gstinFor(rnd, r.os()), r.oc());
-            var consignee = sp.hero() ? new GspClient.Party("Vardhman Spinning", "03AABCV2211K1Z9", r.dc())
-                    : new GspClient.Party(pick(rnd, CONSIGNEES), gstinFor(rnd, r.ds()), r.dc());
+            var consignor = sp.hero() ? party("ASR Cotton", "24AAKFA5512J1Z3", r.oc())
+                    : party(pick(rnd, CONSIGNORS), gstinFor(rnd, r.os()), r.oc());
+            var consignee = sp.hero() ? party("Vardhman Spinning", "03AABCV2211K1Z9", r.dc())
+                    : party(pick(rnd, CONSIGNEES), gstinFor(rnd, r.ds()), r.dc());
             gsp.register(new GspClient.EwbInfo(ewbNo, gen, Validity.expiry(gen, km), km, gstin, "Tenant", consignor, consignee,
                     "INV/26-27/" + digits(rnd, 4), Ist.date(gen).minusDays(1), (8 + rnd.nextInt(32)) * 100_000L * 100,
                     sp.hero() ? "Cotton bales" : pick(rnd, GOODS), String.valueOf(3900 + rnd.nextInt(5000)),

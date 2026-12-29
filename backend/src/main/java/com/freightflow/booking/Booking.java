@@ -20,7 +20,8 @@ public record Booking(
         String fmVehicle, String fmDriver, String fmDriverMobile,
         String lmVehicle, String lmDriver, String lmDriverMobile,
         Instant gateInAt, Instant railLinkedAt, Instant arrivedAt, Instant gateOutAt, Instant deliveredAt,
-        String podReceivedBy, String podNote, Long rakeId, String trackingToken, String createdBy, Instant createdAt) {
+        String podReceivedBy, String podNote, Long rakeId, String trackingToken, String createdBy, Instant createdAt,
+        String consignorState, String consignorPin, String consigneeState, String consigneePin) {
 
     public long freightAllInPaise() { return freightFirstMilePaise + freightRailPaise + freightLastMilePaise; }
 
@@ -41,6 +42,8 @@ public record Booking(
                 rs.getString("lm_driver_mobile"), Db.instant(rs, "gate_in_at"), Db.instant(rs, "rail_linked_at"),
                 Db.instant(rs, "arrived_at"), Db.instant(rs, "gate_out_at"), Db.instant(rs, "delivered_at"),
                 rs.getString("pod_received_by"), rs.getString("pod_note"), Db.longOrNull(rs, "rake_id"),
-                rs.getString("tracking_token"), rs.getString("created_by"), Db.instant(rs, "created_at"));
+                rs.getString("tracking_token"), rs.getString("created_by"), Db.instant(rs, "created_at"),
+                rs.getString("consignor_state"), rs.getString("consignor_pin"), rs.getString("consignee_state"),
+                rs.getString("consignee_pin"));
     }
 }

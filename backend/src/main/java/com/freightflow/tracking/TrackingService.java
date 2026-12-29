@@ -44,6 +44,10 @@ public class TrackingService {
         this.clock = clock;
     }
 
+    /** Newest first; events at the same instant in the order they were recorded (latest first). */
+    static final Comparator<LocationService.Event> NEWEST_FIRST =
+            Comparator.comparing(LocationService.Event::eventAt).thenComparingLong(LocationService.Event::id).reversed();
+
     public record Step(String name, String state) {}
 
     public record Update(String time, String text, String place) {}
@@ -87,13 +91,54 @@ public class TrackingService {
         };
         EwbService.Ewb e = ewbs.forBooking(b.id());
         List<Update> updates = locations.events(b.id()).stream()
-                .sorted(Comparator.comparing(LocationService.Event::eventAt).reversed())
+                .sorted(NEWEST_FIRST)
                 .limit(6)
                 .map(ev -> new Update(Ist.formatDateTime(ev.eventAt()), publicText(ev), ev.place()))
                 .toList();
         return new PublicView(t.name(), lrs.forBooking(b.id()).lrNo(), headline, lastSeen, steps, b.containerNo(),
                 b.consignorCity(), b.consigneeCity(), b.stage() == Stage.delivered ? "Delivered on" : "Expected delivery",
                 Ist.formatDate(eta), b.stage().isOpen() ? Ist.formatDateTime(e.expiresAt()) : "Closed", updates);
+    }
+
+    /** TRK-010: one road leg on the LR page. */
+    public record RoadLeg(String name, String from, String to, String status, String time) {}
+
+    public record LrView(String tenantName, String lrNo, String version, String containerNo, String fromCity,
+                         String toCity, List<RoadLeg> legs, String ewbValidUntil, List<Update> updates) {}
+
+    /**
+     * TRK-010: the LR page shows only this LR's road legs: no rail data (RR, FNR, train, stations, rail ETA), no truck
+     * numbers, prices, GSTINs, names or mobiles.
+     */
+    public LrView trackLr(String token) {
+        if (token == null || !token.matches("[A-Za-z0-9_-]{16,64}")) throw notFound();
+        LrService.Lr lr = lrs.byToken(token).orElseThrow(TrackingService::notFound);
+        Booking b = bookings.byId(lr.bookingId()).orElseThrow(TrackingService::notFound);
+        TenantService.Tenant t = tenants.tenant(b.tenantId());
+        int i = b.stage().ordinal();
+        RoadLeg first = new RoadLeg("First mile", b.consignorCity(), b.originTerminal(),
+                i == 0 ? "On the road" : "At terminal",
+                Ist.formatDateTime(i == 0 ? b.createdAt() : b.gateInAt() != null ? b.gateInAt() : b.railLinkedAt()));
+        RoadLeg last = new RoadLeg("Last mile", b.destTerminal(), b.consigneeCity(),
+                b.stage() == Stage.delivered ? "Delivered" : b.stage() == Stage.road2 ? "On the road" : "Not started",
+                b.stage() == Stage.delivered ? Ist.formatDateTime(b.deliveredAt())
+                        : b.stage() == Stage.road2 ? Ist.formatDateTime(b.gateOutAt()) : null);
+        EwbService.Ewb e = ewbs.forBooking(b.id());
+        List<Update> updates = locations.events(b.id()).stream()
+                .filter(TrackingService::isRoadEvent)
+                .sorted(NEWEST_FIRST)
+                .limit(6)
+                .map(ev -> new Update(Ist.formatDateTime(ev.eventAt()), publicText(ev), ev.place()))
+                .toList();
+        return new LrView(t.name(), lr.lrNo(), lr.currentVersion(), b.containerNo(), b.consignorCity(), b.consigneeCity(),
+                List.of(first, last), b.stage().isOpen() ? Ist.formatDateTime(e.expiresAt()) : "Closed", updates);
+    }
+
+    /** Road events only: terminal gates, truck at consignor, delivery, manual road locations; never rail. */
+    static boolean isRoadEvent(LocationService.Event ev) {
+        if ("RAIL".equals(ev.source())) return false;
+        String note = ev.note() == null ? "" : ev.note();
+        return !note.startsWith("RR ");
     }
 
     /** Strip identifiers the public must not see (FNR, RR, truck/driver details). */

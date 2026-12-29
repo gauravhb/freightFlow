@@ -19,10 +19,10 @@ public class MockGspClient implements GspClient {
     public static final String OTHER_TRANSPORTER_GSTIN = "24AAACT7754K1Z2";
     public static final String OTHER_TRANSPORTER_NAME = "Trident Freight Carriers";
 
-    public enum Op { FETCH, PARTB, EXTEND }
+    public enum Op { FETCH, PARTB, EXTEND, RRALERT }
 
-    /** TRANSIENT = timeout/5xx; REJECT = business rejection. */
-    public enum Failure { TRANSIENT, REJECT }
+    /** TRANSIENT = timeout/5xx; REJECT = business rejection; ALERT = RR portal alert on the next read-back. */
+    public enum Failure { TRANSIENT, REJECT, ALERT }
 
     private record Planned(Failure kind, int remaining, String matchEwb) {}
 
@@ -31,6 +31,10 @@ public class MockGspClient implements GspClient {
     private final Map<Op, Deque<Planned>> failures = new ConcurrentHashMap<>();
     private final Map<Op, Integer> calls = new ConcurrentHashMap<>();
     private final Set<String> otherTransporter = ConcurrentHashMap.newKeySet();
+    private final Map<String, String> lastRailDoc = new ConcurrentHashMap<>();
+    private final Map<String, Integer> alertsPlanned = new ConcurrentHashMap<>();
+    /** Requests received, newest last (tests assert on what the portal would see). */
+    private final List<Object> requests = Collections.synchronizedList(new ArrayList<>());
 
     private static final String[] CONSIGNORS = {"Shree Ganesh Polymers", "Kaveri Agro Exports", "Mehta Auto Components",
             "Sunrise Textiles", "Indus Ceramics", "Malabar Spice Traders", "Arihant Steel Tubes", "Navkar Granite",
@@ -40,9 +44,14 @@ public class MockGspClient implements GspClient {
             "Sai Traders", "Royal Builders Mart"};
     private static final String[] GOODS = {"PVC resin", "Auto components", "Ceramic tiles", "Basmati rice",
             "Machinery parts", "Cotton yarn", "Steel pipes", "Granite slabs", "Packaged spices", "Cotton bales"};
-    private static final String[][] CITIES = {{"Kundli, HR", "06", "Kota, RJ", "08"}, {"Godavari, GJ", "24", "Ludhiana, PB", "03"},
-            {"Navi Mumbai, MH", "27", "Okhla, DL", "07"}, {"Mundra, GJ", "24", "Greater Noida, UP", "09"},
-            {"Jaipur, RJ", "08", "Navi Mumbai, MH", "27"}, {"Hosur, TN", "33", "Chennai, TN", "33"}};
+    /** city, GST state code, state, PIN for consignor then consignee. */
+    private static final String[][] CITIES = {
+            {"Kundli, HR", "06", "Haryana", "131028", "Kota, RJ", "08", "Rajasthan", "324005"},
+            {"Godavari, GJ", "24", "Gujarat", "382210", "Ludhiana, PB", "03", "Punjab", "141003"},
+            {"Navi Mumbai, MH", "27", "Maharashtra", "400703", "Okhla, DL", "07", "Delhi", "110020"},
+            {"Mundra, GJ", "24", "Gujarat", "370421", "Greater Noida, UP", "09", "Uttar Pradesh", "201310"},
+            {"Jaipur, RJ", "08", "Rajasthan", "302001", "Navi Mumbai, MH", "27", "Maharashtra", "400703"},
+            {"Hosur, TN", "33", "Tamil Nadu", "635109", "Chennai, TN", "33", "Tamil Nadu", "600001"}};
     private static final int[] DISTANCES = {644, 1400, 1438, 1280, 1210, 400};
 
     public MockGspClient(AppClock clock) {
@@ -58,6 +67,9 @@ public class MockGspClient implements GspClient {
         calls.clear();
         otherTransporter.clear();
         otherTransporter.add("612225034410");
+        lastRailDoc.clear();
+        alertsPlanned.clear();
+        requests.clear();
     }
 
     public void register(EwbInfo info) { registered.put(info.ewbNo(), info); }
@@ -70,6 +82,13 @@ public class MockGspClient implements GspClient {
     }
 
     public void failNext(Op op, Failure kind, int times) { failNext(op, kind, times, null); }
+
+    /** EWB-012: the next RR read-back for this EWB (or any EWB when null) returns an alert. */
+    public void alertNext(String ewbNo) { alertsPlanned.merge(ewbNo == null ? "*" : ewbNo, 1, Integer::sum); }
+
+    public List<Object> requests() { synchronized (requests) { return List.copyOf(requests); } }
+
+    public <T> List<T> requests(Class<T> type) { return requests().stream().filter(type::isInstance).map(type::cast).toList(); }
 
     public int calls(Op op) { return calls.getOrDefault(op, 0); }
 
@@ -106,8 +125,8 @@ public class MockGspClient implements GspClient {
         String[] c = CITIES[route];
         return new EwbInfo(ewbNo, gen, Validity.expiry(gen, km), km,
                 other ? OTHER_TRANSPORTER_GSTIN : tenantGstin, other ? OTHER_TRANSPORTER_NAME : "Tenant",
-                new Party(CONSIGNORS[r.nextInt(CONSIGNORS.length)], gstin(c[1], r), c[0]),
-                new Party(CONSIGNEES[r.nextInt(CONSIGNEES.length)], gstin(c[3], r), c[2]),
+                new Party(CONSIGNORS[r.nextInt(CONSIGNORS.length)], gstin(c[1], r), c[0], c[2], c[3]),
+                new Party(CONSIGNEES[r.nextInt(CONSIGNEES.length)], gstin(c[5], r), c[4], c[6], c[7]),
                 "INV/26-27/" + (1000 + r.nextInt(9000)), gen.atZone(com.freightflow.common.Ist.ZONE).toLocalDate().minusDays(1),
                 (8 + r.nextInt(32)) * 100_000L * 100, GOODS[r.nextInt(GOODS.length)], String.valueOf(3900 + r.nextInt(5000)),
                 20 + r.nextInt(400));
@@ -125,13 +144,33 @@ public class MockGspClient implements GspClient {
     @Override
     public String updatePartB(String tenantGstin, PartBRequest req) {
         maybeFail(Op.PARTB, req.ewbNo());
+        requests.add(req);
+        if ("RAIL".equals(req.mode())) lastRailDoc.put(req.ewbNo(), req.ref()); else lastRailDoc.remove(req.ewbNo());
         return "PB" + Math.abs((req.ewbNo() + req.ref()).hashCode() % 100_000_000);
     }
 
     @Override
     public ExtendResult extend(String tenantGstin, ExtendRequest req) {
         maybeFail(Op.EXTEND, req.ewbNo());
+        requests.add(req);
         return new ExtendResult(req.newValidUntil(), "EXT" + Math.abs((req.ewbNo() + req.newValidUntil()).hashCode() % 100_000_000));
+    }
+
+    /** Alert when scripted, or when the filed rail document does not have the FOIS shape (portal error 394). */
+    @Override
+    public RrAlert rrAlert(String tenantGstin, String ewbNo) {
+        maybeFail(Op.RRALERT, ewbNo);
+        String doc = lastRailDoc.get(ewbNo);
+        if (doc == null) return null;
+        for (String k : new String[]{ewbNo, "*"}) {
+            Integer n = alertsPlanned.get(k);
+            if (n != null && n > 0) {
+                if (n == 1) alertsPlanned.remove(k); else alertsPlanned.put(k, n - 1);
+                return new RrAlert("823", "RR number " + doc + " could not be validated with FOIS for this route.");
+            }
+        }
+        if (!RrDocNo.looksValidFois(doc)) return new RrAlert("394", "RR number " + doc + " is not in the expected format.");
+        return null;
     }
 
     /** Known terminal routes, so demo EWBs line up with a terminal pair. */

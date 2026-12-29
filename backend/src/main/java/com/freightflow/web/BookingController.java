@@ -3,7 +3,6 @@ package com.freightflow.web;
 import com.freightflow.booking.Booking;
 import com.freightflow.booking.BookingRepo;
 import com.freightflow.booking.BookingService;
-import com.freightflow.charges.ChargesService;
 import com.freightflow.common.Current;
 import com.freightflow.common.Db;
 import com.freightflow.common.RouteCatalog;
@@ -40,12 +39,11 @@ public class BookingController {
     private final LocationService locations;
     private final ExtensionService extensions;
     private final ExceptionService exceptions;
-    private final ChargesService charges;
     private final TenantService tenants;
 
     public BookingController(JdbcClient db, BookingRepo repo, BookingService bookings, EwbService ewbs, LrService lrs,
                              LrPdf pdf, RailService rail, LocationService locations, ExtensionService extensions,
-                             ExceptionService exceptions, ChargesService charges, TenantService tenants) {
+                             ExceptionService exceptions, TenantService tenants) {
         this.db = db;
         this.repo = repo;
         this.bookings = bookings;
@@ -56,12 +54,19 @@ public class BookingController {
         this.locations = locations;
         this.extensions = extensions;
         this.exceptions = exceptions;
-        this.charges = charges;
         this.tenants = tenants;
     }
 
     @GetMapping("/terminals")
     public List<String> terminals() { return RouteCatalog.TERMINALS; }
+
+    /** LOC-008: states for manual location entry, and catalog places with their state and PIN. */
+    @GetMapping("/places")
+    public Map<String, Object> places() {
+        List<com.freightflow.common.Places.Place> known = new ArrayList<>();
+        for (String t : RouteCatalog.TERMINALS) com.freightflow.common.Places.find(t).ifPresent(known::add);
+        return Map.of("states", com.freightflow.common.Places.STATES, "terminals", known);
+    }
 
     // ---------- list (BKG-011, BKG-012) ----------
 
@@ -121,7 +126,8 @@ public class BookingController {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("booking", b);
         m.put("stageLabel", b.stage().label());
-        m.put("trackingUrl", lrs.trackingUrl(b));
+        m.put("bookingUrl", lrs.bookingUrl(b)); // TRK-001, TRK-006
+        m.put("lrUrl", lrs.lrUrl(id));
         m.put("lr", Map.of("lrNo", lr.lrNo(), "currentVersion", lr.currentVersion()));
         Map<String, Object> ewb = new LinkedHashMap<>();
         ewb.put("ewb", e);
@@ -131,7 +137,7 @@ public class BookingController {
         m.put("ewb", ewb);
         if (b.rakeId() != null) {
             RailService.Rake r = rail.rake(b.rakeId());
-            m.put("rail", Map.of("rake", r, "events", rail.events(r.id())));
+            m.put("rail", Map.of("rake", r, "docNo", r.docNo(), "events", rail.events(r.id())));
         } else m.put("rail", null);
         m.put("exceptions", exceptions.forBooking(b, tenants.settings(t).freeTimeHours()));
         return m;
@@ -182,8 +188,9 @@ public class BookingController {
     @PostMapping("/bookings/{id}/ewb/partb")
     public Map<String, Object> filePartB(@PathVariable long id) {
         Booking b = repo.get(Current.tenantId(), id);
-        String rr = b.rakeId() == null ? null : rail.rake(b.rakeId()).rrNo();
-        ewbs.fileExpectedNow(b, rr, locations.currentPlace(b), Current.actor());
+        RailService.Rake rake = b.rakeId() == null ? null : rail.rake(b.rakeId());
+        ewbs.fileExpectedNow(b, rake == null ? null : rake.rrNo(), rake == null ? null : rake.docNo(),
+                locations.currentPlace(b), Current.actor());
         return detail(id);
     }
 
@@ -213,6 +220,15 @@ public class BookingController {
         return detail(id);
     }
 
+    public record RailEvent(String station, String event, Instant at, Instant eta) {}
+
+    /** RAIL-013: manual station event for the booking's rake. */
+    @PostMapping("/bookings/{id}/rail/events")
+    public Map<String, Object> railEvent(@PathVariable long id, @RequestBody RailEvent r) {
+        rail.manualEvent(Current.tenantId(), id, r.station(), r.event(), r.at(), r.eta(), Current.actor());
+        return detail(id);
+    }
+
     // ---------- locations ----------
 
     @GetMapping("/bookings/{id}/locations")
@@ -220,26 +236,11 @@ public class BookingController {
         return locations.history(Current.tenantId(), id);
     }
 
-    public record NewLocation(String place, Instant at, String note) {}
+    public record NewLocation(String place, String state, String pin, Instant at, String note) {}
 
     @PostMapping("/bookings/{id}/locations")
     public List<LocationService.Row> addLocation(@PathVariable long id, @RequestBody NewLocation r) {
-        locations.addManual(Current.tenantId(), id, r.place(), r.at(), r.note(), Current.actor());
+        locations.addManual(Current.tenantId(), id, r.place(), r.state(), r.pin(), r.at(), r.note(), Current.actor());
         return locations.history(Current.tenantId(), id);
-    }
-
-    // ---------- charges ----------
-
-    @GetMapping("/bookings/{id}/charges")
-    public ChargesService.Charges charges(@PathVariable long id) {
-        return charges.of(repo.get(Current.tenantId(), id));
-    }
-
-    public record Freight(long firstMile, long rail, long lastMile) {}
-
-    @PutMapping("/bookings/{id}/charges")
-    public ChargesService.Charges updateFreight(@PathVariable long id, @RequestBody Freight r) {
-        Booking b = bookings.updateFreight(Current.tenantId(), id, r.firstMile(), r.rail(), r.lastMile(), Current.actor());
-        return charges.of(b);
     }
 }

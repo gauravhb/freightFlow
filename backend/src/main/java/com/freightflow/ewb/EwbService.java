@@ -33,9 +33,11 @@ public class EwbService {
     private final AuditService audit;
     private final AppClock clock;
     private final ObjectMapper json;
+    private final BookingBlocks blocks;
 
     public EwbService(JdbcClient db, GspClient gsp, TenantService tenants, AuditService audit, AppClock clock,
-                      ObjectMapper json) {
+                      ObjectMapper json, BookingBlocks blocks) {
+        this.blocks = blocks;
         this.db = db;
         this.gsp = gsp;
         this.tenants = tenants;
@@ -47,8 +49,10 @@ public class EwbService {
     public record Ewb(long id, long tenantId, long bookingId, String ewbNo, Instant generatedAt, Instant expiresAt,
                       int distanceKm, String transporterGstin, boolean autoExtend, String status) {}
 
-    public record PartB(long id, String leg, String mode, String ref, String fromPlace, String status, int attempts,
-                        String lastError, Instant nextTryAt, Instant createdAt, Instant filedAt, String filedBy) {}
+    /** {@code ref} = vehicle or RR as printed; {@code docNo} = what was sent to the portal (EWB-011). */
+    public record PartB(long id, String leg, String mode, String ref, String docNo, String fromPlace, String status,
+                        int attempts, String lastError, Instant nextTryAt, Instant createdAt, Instant filedAt,
+                        String filedBy, String portalAlertCode, String portalAlertMsg, Instant portalAlertAt) {}
 
     /** What Part B should show for the container's current stage. */
     public record Expected(String leg, String mode, String ref) {}
@@ -69,6 +73,7 @@ public class EwbService {
             throw ApiException.invalid(e.code(), e.getMessage());
         }
         if (!t.gstin().equalsIgnoreCase(info.transporterGstin())) {
+            blocks.record(tenantId, info, actor); // EXC-008
             audit.log(tenantId, actor, "Booking blocked: not transporter", null, "EWB " + no, info.transporterGstin());
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_TRANSPORTER",
                     shortName(t.name()) + " is not the assigned transporter on this e-Way Bill. The EWB names "
@@ -103,10 +108,27 @@ public class EwbService {
     public List<PartB> partB(long ewbId) {
         return db.sql("select * from ewb_partb where ewb_id = ? order by created_at, id").param(ewbId)
                 .query((rs, n) -> new PartB(rs.getLong("id"), rs.getString("leg"), rs.getString("mode"),
-                        rs.getString("ref"), rs.getString("from_place"), rs.getString("status"), rs.getInt("attempts"),
-                        rs.getString("last_error"), Db.instant(rs, "next_try_at"), Db.instant(rs, "created_at"),
-                        Db.instant(rs, "filed_at"), rs.getString("filed_by")))
+                        rs.getString("ref"), rs.getString("doc_no"), rs.getString("from_place"), rs.getString("status"),
+                        rs.getInt("attempts"), rs.getString("last_error"), Db.instant(rs, "next_try_at"),
+                        Db.instant(rs, "created_at"), Db.instant(rs, "filed_at"), rs.getString("filed_by"),
+                        rs.getString("portal_alert_code"), rs.getString("portal_alert_msg"),
+                        Db.instant(rs, "portal_alert_at")))
                 .list();
+    }
+
+    /** A place the EWB recorded (Part B or extension) and when (LOC-009). */
+    public record FiledPlace(Instant at, String place) {}
+
+    /** Every place the EWB recorded for this booking, oldest first: filed Part B rows and extensions. */
+    public List<FiledPlace> filedPlaces(long bookingId) {
+        return db.sql("""
+                select p.filed_at as at, p.from_place as place from ewb_partb p join ewb e on e.id = p.ewb_id
+                  where e.booking_id = ? and p.status = 'FILED'
+                union all
+                select x.filed_at, x.from_place from ewb_extension x join ewb e on e.id = x.ewb_id where e.booking_id = ?
+                order by 1""")
+                .params(bookingId, bookingId)
+                .query((rs, n) -> new FiledPlace(Db.instant(rs, "at"), rs.getString("place"))).list();
     }
 
     // ---------- Part B ----------
@@ -126,12 +148,19 @@ public class EwbService {
                 .reduce((a, c) -> c).orElse(null);
     }
 
+    /** Road legs: the document number is the vehicle number. */
+    @Transactional
+    public PartB file(Booking b, String leg, String ref, String fromPlace, String actor) {
+        return file(b, leg, ref, ref, fromPlace, actor);
+    }
+
     /**
      * EWB-004/005/006: file a Part B update for a leg. Coalesces repeats; transient failures are
      * kept PENDING for retry; rejections are FAILED. Never throws for GSP failures.
+     * {@code docNo} is what the portal receives (EWB-011: built RR number on rail).
      */
     @Transactional
-    public PartB file(Booking b, String leg, String ref, String fromPlace, String actor) {
+    public PartB file(Booking b, String leg, String ref, String docNo, String fromPlace, String actor) {
         Ewb e = forBooking(b.id());
         String mode = "rail".equals(leg) ? "RAIL" : "ROAD";
         List<PartB> rows = partB(e.id());
@@ -142,9 +171,9 @@ public class EwbService {
         if (laterLegExists) throw ApiException.conflict("PARTB_ORDER", "Part B must follow road → rail → road.");
         String key = e.ewbNo() + "|" + leg + "|" + sha(mode + "|" + ref);
         db.sql("""
-                insert into ewb_partb(tenant_id, ewb_id, leg, mode, ref, from_place, status, created_at, filed_by, idem_key)
-                values (?,?,?,?,?,?,'PENDING',?,?,?) on conflict (idem_key) do nothing""")
-                .params(b.tenantId(), e.id(), leg, mode, ref, fromPlace, Db.ts(clock.instant()), actor, key).update();
+                insert into ewb_partb(tenant_id, ewb_id, leg, mode, ref, doc_no, from_place, status, created_at, filed_by, idem_key)
+                values (?,?,?,?,?,?,?,'PENDING',?,?,?) on conflict (idem_key) do nothing""")
+                .params(b.tenantId(), e.id(), leg, mode, ref, docNo, fromPlace, Db.ts(clock.instant()), actor, key).update();
         long id = db.sql("select id from ewb_partb where idem_key = ?").param(key).query(Long.class).single();
         return attempt(id, actor);
     }
@@ -153,11 +182,12 @@ public class EwbService {
     @Transactional
     public PartB attempt(long partbId, String actor) {
         record Row(long tenantId, String ewbNo, String mode, String ref, String fromPlace, String status, int attempts, String leg) {}
+        // ref below is the document number sent to the portal (doc_no; equals the vehicle on road)
         Row r = db.sql("""
                 select p.*, e.ewb_no from ewb_partb p join ewb e on e.id = p.ewb_id where p.id = ? for update of p""")
                 .param(partbId)
                 .query((rs, n) -> new Row(rs.getLong("tenant_id"), rs.getString("ewb_no"), rs.getString("mode"),
-                        rs.getString("ref"), rs.getString("from_place"), rs.getString("status"), rs.getInt("attempts"),
+                        rs.getString("doc_no") != null ? rs.getString("doc_no") : rs.getString("ref"), rs.getString("from_place"), rs.getString("status"), rs.getInt("attempts"),
                         rs.getString("leg")))
                 .single();
         if (!"FILED".equals(r.status())) {
@@ -172,6 +202,7 @@ public class EwbService {
                         .params(Db.ts(now), actor, r.attempts() + 1, partbId).update();
                 audit.log(r.tenantId(), actor, "Part B updated", bookingId,
                         "UPDATEPARTB ewbNo=" + r.ewbNo() + " mode=" + r.mode() + " ref=" + r.ref(), "Success");
+                if ("RAIL".equals(r.mode())) readBackRrAlert(partbId, r.tenantId(), gstin, r.ewbNo(), bookingId, actor);
             } catch (GspException ex) {
                 int attempts = r.attempts() + 1;
                 boolean retry = ex.isTransient() && attempts <= BACKOFF.size();
@@ -185,6 +216,20 @@ public class EwbService {
         }
         return partB(db.sql("select ewb_id from ewb_partb where id=?").param(partbId).query(Long.class).single())
                 .stream().filter(p -> p.id() == partbId).findFirst().orElseThrow();
+    }
+
+    /** EWB-012: after a rail Part B, read the portal's RR validation alert back and store it on the row. */
+    private void readBackRrAlert(long partbId, long tenantId, String gstin, String ewbNo, Long bookingId, String actor) {
+        GspClient.RrAlert alert;
+        try {
+            alert = call(tenantId, "RRALERT", ewbNo, Map.of("ewbNo", ewbNo), () -> gsp.rrAlert(gstin, ewbNo));
+        } catch (GspException ex) {
+            return; // read-back is best effort; the next filing reads again
+        }
+        if (alert == null) return;
+        db.sql("update ewb_partb set portal_alert_code=?, portal_alert_msg=?, portal_alert_at=? where id=?")
+                .params(alert.code(), alert.message(), Db.ts(clock.instant()), partbId).update();
+        audit.log(tenantId, actor, "RR portal alert", bookingId, "EWB " + ewbNo, alert.code() + ": " + alert.message());
     }
 
     private Long bookingOf(long partbId) {
@@ -205,7 +250,7 @@ public class EwbService {
      * failed row immediately. Returns the row; throws with the portal message if it fails.
      */
     @Transactional(noRollbackFor = ApiException.class)
-    public PartB fileExpectedNow(Booking b, String rrNo, String fromPlace, String actor) {
+    public PartB fileExpectedNow(Booking b, String rrNo, String railDocNo, String fromPlace, String actor) {
         Expected x = expected(b, rrNo);
         if (x.ref() == null) throw ApiException.conflict("NOTHING_TO_FILE", "There is no conveyance to file yet.");
         Ewb e = forBooking(b.id());
@@ -216,7 +261,7 @@ public class EwbService {
             db.sql("update ewb_partb set status='PENDING', attempts=0, next_try_at=null where id=?").param(existing.id()).update();
             result = attempt(existing.id(), actor);
         } else {
-            result = file(b, x.leg(), x.ref(), fromPlace, actor);
+            result = file(b, x.leg(), x.ref(), "rail".equals(x.leg()) ? railDocNo : x.ref(), fromPlace, actor);
         }
         if (!"FILED".equals(result.status()))
             throw new ApiException(HttpStatus.BAD_GATEWAY, "PARTB_NOT_FILED",
