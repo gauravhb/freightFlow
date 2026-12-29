@@ -110,12 +110,15 @@ public class ExceptionService {
                     failed ? "Retry extension" : null, !failed, b, detail, exp.minus(Duration.ofHours(24))));
         }
 
-        // EXC-005 location stale
+        // EXC-005 location stale: only while on a truck or on the train (terminal stays are covered by dwell)
+        boolean onTruck = b.stage() == Stage.road1 || b.stage() == Stage.road2, onTrain = b.stage() == Stage.rail;
         List<LocationService.Event> evs = locations.events(b.id());
         Instant lastSeen = evs.isEmpty() ? b.createdAt() : evs.get(evs.size() - 1).eventAt();
-        if (Duration.between(lastSeen, now).compareTo(STALE_AFTER) > 0) {
+        if (onTrain && b.railLinkedAt() != null && b.railLinkedAt().isAfter(lastSeen)) lastSeen = b.railLinkedAt();
+        if ((onTruck || onTrain) && Duration.between(lastSeen, now).compareTo(STALE_AFTER) > 0) {
             String place = evs.isEmpty() ? b.consignorCity() : evs.get(evs.size() - 1).place();
-            out.add(exc("STALE", "stale|" + b.id() + "|" + lastSeen.getEpochSecond(), "a", "Add location", false, b,
+            out.add(exc("STALE", "stale|" + b.id() + "|" + lastSeen.getEpochSecond(), "a",
+                    onTrain ? "Add station event" : "Add location", false, b,
                     "No location for " + Duration.between(lastSeen, now).toHours() + "h · last at " + place + " "
                             + Ist.formatDateTime(lastSeen), lastSeen.plus(STALE_AFTER)));
         }

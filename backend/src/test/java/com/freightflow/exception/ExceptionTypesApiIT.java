@@ -76,8 +76,8 @@ class ExceptionTypesApiIT extends ApiIT {
     }
 
     @Test
-    @DisplayName("EXC-IT-06 / EXC-005 no location for 48 h is stale; adding a location clears it")
-    void stale() {
+    @DisplayName("EXC-IT-06 / EXC-005 on a truck with no location for 48 h is stale; adding a location clears it")
+    void staleOnTruck() {
         Api a = neha();
         long id = book(a);
         clock.advance(Duration.ofHours(47));
@@ -89,6 +89,30 @@ class ExceptionTypesApiIT extends ApiIT {
         assertThat(s.get(0).path("detail").asText()).startsWith("No location for 49h");
         expectOk(a.post("/api/v1/bookings/" + id + "/locations",
                 Map.of("place", "NH48 near Rewari", "state", "Haryana", "pin", "123401")));
+        assertThat(of(a, "STALE").size()).isZero();
+    }
+
+    @Test
+    @DisplayName("EXC-IT-06 / EXC-005 waiting at a terminal for 49 h is not stale; only dwell is raised")
+    void notStaleAtTerminal() {
+        Api a = neha();
+        bookAtTerminal(a);
+        clock.advance(Duration.ofHours(49));
+        assertThat(of(a, "STALE").size()).isZero();
+        assertThat(of(a, "DWELL").size()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("EXC-IT-06 / EXC-005 on the train with no station event for 48 h is stale; a station event clears it")
+    void staleOnTrain() {
+        Api a = neha();
+        long id = bookOnRail(a, "282000012", "26121130851");
+        clock.advance(Duration.ofHours(49)); // the test profile's mock feed is not polled here
+        var s = of(a, "STALE");
+        assertThat(s.size()).isEqualTo(1);
+        assertThat(s.get(0).path("action").asText()).isEqualTo("Add station event");
+        expectOk(a.post("/api/v1/bookings/" + id + "/rail/events",
+                Map.of("station", "Kota", "event", "Passed", "at", clock.instant().toString())));
         assertThat(of(a, "STALE").size()).isZero();
     }
 

@@ -5,13 +5,14 @@ test('EXC-UI-01 working the queue: take, file Part B, bulk acknowledge, counts a
   await reset(request, true);
   await signIn(page);
   const navCount = page.locator('.nav a', { hasText: 'Exceptions' }).locator('.n');
-  await expect(navCount).toHaveText('9');
+  await expect(navCount).toHaveText('6');
   await page.locator('.nav a', { hasText: 'Exceptions' }).click();
 
   const rows = page.locator('section .row[data-type]');
-  await expect(rows).toHaveCount(9);
+  await expect(rows).toHaveCount(6);
   const types = await rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.type));
-  expect(types).toEqual(['PARTB', 'EXPIRING', 'STALE', 'STALE', 'STALE', 'STALE', 'DWELL', 'DWELL', 'DWELL']);
+  // EXC-005: containers waiting in a terminal are not stale (Dwell covers them); the one stale item is on a truck
+  expect(types).toEqual(['PARTB', 'EXPIRING', 'STALE', 'DWELL', 'DWELL', 'DWELL']);
   await expect(rows.first()).toContainText('EWB gap');
   await expect(rows.first()).toContainText(/since .*\(\d+/);
 
@@ -19,8 +20,8 @@ test('EXC-UI-01 working the queue: take, file Part B, bulk acknowledge, counts a
   await rows.first().getByRole('button', { name: 'Take' }).click();
   await expect(rows.first()).toContainText('Neha Kulkarni');
   await rows.first().getByRole('button', { name: 'File Part B' }).click();
-  await expect(rows).toHaveCount(8);
-  await expect(navCount).toHaveText('8');
+  await expect(rows).toHaveCount(5);
+  await expect(navCount).toHaveText('5');
 
   // EXC-015 bulk acknowledge two dwell items
   await page.getByRole('button', { name: /^Dwell/ }).click();
@@ -30,7 +31,7 @@ test('EXC-UI-01 working the queue: take, file Part B, bulk acknowledge, counts a
   await expect(page.locator('.bulk')).toContainText('2 selected');
   await page.getByRole('button', { name: 'Acknowledge selected' }).click();
   await expect(dwell).toHaveCount(1);
-  await expect(navCount).toHaveText('6');
+  await expect(navCount).toHaveText('3');
 
   // a stale item cannot be acknowledged: it has no checkbox, only Add location
   await page.getByRole('button', { name: /^Location stale/ }).click();
@@ -40,7 +41,7 @@ test('EXC-UI-01 working the queue: take, file Part B, bulk acknowledge, counts a
   await expect(page).toHaveURL(/\/loc$/);
 
   await page.getByRole('link', { name: 'Control tower' }).click();
-  await expect(page.locator('.kpi', { hasText: 'Need attention' }).locator('b')).toHaveText('6');
+  await expect(page.locator('.kpi', { hasText: 'Need attention' }).locator('b')).toHaveText('3');
 });
 
 test('EXC-UI-02 night risk: window open with auto-extend off, Extend now clears it', async ({ page, request }) => {

@@ -2,7 +2,7 @@
 
 **Status:** agreed (handover 29 Dec 2026)
 **Rule prefix:** `RAIL`
-**Related:** `booking.md` (stage), `ewb.md` (rail Part B), `location-history.md` (station events)
+**Related:** `ulip-fois.md` (automatic rail status), `booking.md` (stage), `ewb.md` (rail Part B), `location-history.md` (station events)
 
 ## Purpose
 Railway visibility is the core differentiator. Each container is linked to its RR and
@@ -13,7 +13,7 @@ FNR, and the Rail tracker shows every container on rail with its latest status.
 - **RAIL-002** RR is 9 digits; FNR is 11 digits. Invalid input is rejected with a clear message.
 - **RAIL-003** One RR/FNR belongs to one rake and may be shared by many of the tenant's containers. Entering an RR that already exists links the booking to that existing rake.
 - **RAIL-004** Linking requires stage = At origin terminal (or First mile, which first records gate-in). On link: stage → On rail, rail Part B is filed (`EWB-004`).
-- **RAIL-005** Rake status (running status, last station, station events, ETA) is recorded **manually by Ops** (`RAIL-013`) and, once ULIP/FOIS access is approved, also by a rail-status adapter. The mock feed runs only in development and test (`ff.rail.feed=mock`); production runs with no feed (`none`) until the live adapter exists. Every event stores its source (Feed / Manual).
+- **RAIL-005** Rake status (running status, last station, station events, ETA) is recorded **manually by Ops** (`RAIL-013`) and, once ULIP access is approved, also by the ULIP FOIS adapter (`ulip-fois.md`). The mock feed runs only in development and test (`ff.rail.feed=mock`); production runs with no feed (`none`) until the live adapter exists. Every event stores its source (Feed / Manual).
 - **RAIL-006** Rail events arrive late and out of order; they are stored as received and a newer event is never overwritten by an older one.
 - **RAIL-007** When the rake reaches the destination terminal, every linked booking moves to At destination terminal.
 - **RAIL-008** The Rail tracker lists every container on rail or arrived with a rake: Container, EWB / invoice, RR / FNR, From → To, Last station, ETA, Status (Running / Arrived). Sorted by ETA.
@@ -65,3 +65,4 @@ FNR, and the Rail tracker shows every container on rail with its latest status.
 - 2026-12-16: Renamed "Rail linking" to "Rail tracker". Bulk RR linking removed; RR/FNR only in the booking's Rail tab.
 - 2026-12-16: eT-RR upload parked (no public ULIP/FOIS API for eT-RR; upload is the realistic route later).
 - 2026-12-29: Handover 29 Dec: eT-RR PDF upload with container matching is in (RAIL-012, replaces the 16 Dec parking). Rail status is manual now plus ULIP/FOIS later (RAIL-005, RAIL-013, decision 23); the mock feed is dev/test only. Parser built against our own fixture until the sample eT-RR (RR 282000012) is supplied.
+- 2026-12-29: Automatic rail status specified in `ulip-fois.md` (ULIP used for FOIS only).

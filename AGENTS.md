@@ -35,7 +35,8 @@ the row's spec governs the work.
 | Lorry receipt (LR) | LR, lorry receipt, revision, version, superseded, PDF, print, QR | `docs/specs/lr.md` | `lr` | `features/lr` |
 | e-Way Bill and Part B | EWB, e-way bill, Part B, vehicle update, transporter, GSP, NIC | `docs/specs/ewb.md` | `ewb` | `features/ewb` |
 | Auto-extend | extension, extend, validity, expiry, window, 200 km, scheduler | `docs/specs/auto-extend.md` | `extension` | `features/extend` |
-| Rail tracker | RR, FNR, eT-RR, rake, train, rail, station, ETA, FOIS, ULIP | `docs/specs/rail-tracker.md` | `rail` | `features/rail` |
+| Rail tracker | RR, FNR, eT-RR, rake, train, rail, station, ETA, FOIS | `docs/specs/rail-tracker.md` | `rail` | `features/rail` |
+| ULIP FOIS integration | ULIP, FOIS feed, automatic rail status, poll, SaaS provider | `docs/specs/ulip-fois.md` | `rail` | `features/rail`, `features/settings` |
 | Location history | location, snapshot, 21:00, daily place, source, confidence | `docs/specs/location-history.md` | `location` | `features/location` |
 | Exceptions | exception, needs attention, alert, over free time, dwell, failed extension | `docs/specs/exceptions.md` | `exception` | `features/exceptions` |
 | Control tower | dashboard, control tower, home, counts, overview | `docs/specs/control-tower.md` | `controltower` | `features/tower` |

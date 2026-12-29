@@ -63,6 +63,7 @@ class ExceptionApiIT extends ApiIT {
     void ackRules() {
         Api a = neha();
         long b1 = bookAtTerminal(a), b2 = bookAtTerminal(a);
+        book(a); // stays on the first-mile truck: stale after 48 h
         clock.advance(Duration.ofHours(60));
         List<String> keys = a.get("/api/v1/exceptions?type=DWELL").body().findValuesAsText("key");
         assertThat(keys).hasSize(2);
@@ -86,7 +87,7 @@ class ExceptionApiIT extends ApiIT {
         gsp.failNext(MockGspClient.Op.PARTB, MockGspClient.Failure.REJECT, 1);
         a.put("/api/v1/bookings/" + lag + "/rail", Map.of("rrNo", "282000055", "fnr", "26121130855"));
         var list = a.get("/api/v1/exceptions").body();
-        assertThat(list.findValuesAsText("type")).containsExactly("PARTB", "STALE", "DWELL");
+        assertThat(list.findValuesAsText("type")).containsExactly("PARTB", "DWELL");
         db.sql("update booking set stage='delivered' where id in (?,?)").params(dwell, lag).update();
         assertThat(a.get("/api/v1/exceptions").body().size()).isZero();
     }

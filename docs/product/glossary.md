@@ -24,7 +24,8 @@ One meaning per term. Use these words in specs, code names and UI text.
 | **FNR** | Freight Note Reference: 11-digit number used to track the rake's movement. | Comes with the RR. |
 | **Rake** | A train of wagons carrying many containers (Relink's and others'). | Only the tenant's own containers are linked. |
 | **eT-RR** | The electronic RR PDF issued by the railway. | Uploaded on the Rail tracker; its containers are matched to the tenant's open bookings. |
-| **FOIS** | Indian Railways' Freight Operations Information System, where RR/FNR details come from. | Live feed via ULIP/FOIS once approved; manual station events until then. |
+| **FOIS** | Indian Railways' Freight Operations Information System, where RR/FNR details come from. | Read through ULIP (`ulip-fois.md`) once FreightFlow is approved as a SaaS provider; manual station events until then. |
+| **ULIP** | Unified Logistics Interface Platform: the government gateway to logistics systems. FreightFlow uses it **only for FOIS** rail status. | One FreightFlow (SaaS provider) registration; each tenant switches it on. |
 | **Terminal** | Rail container terminal / ICD (e.g. DLIB, MLGC). | Chosen from a list. |
 | **Stage** | Where the booking is in its journey: First mile → At origin terminal → On rail → At destination terminal → Last mile → Delivered. | Codes: `road1, terminal, rail, arrived, road2, delivered`. |
 | **First mile / Last mile** | Truck leg from consignor to origin terminal / from destination terminal to consignee. | Both are on the LR. |
