@@ -37,6 +37,9 @@ cd backend && mvn package -DskipTests && java -jar target/freightflow.jar
 Open http://localhost:8080 and sign in as `neha` with the bootstrap password
 (`FF_BOOTSTRAP_PASSWORD`, default `relink@123` for local use only).
 
+Rail station events come from ops typing them (or the eT-RR upload) by default. `FF_RAIL_FEED=mock`
+switches on the simulated rail feed; use it only for demos and tests (`none` is the production default).
+
 For frontend work, `cd frontend && npm run dev` serves on http://localhost:5173 and proxies `/api`
 to the backend on 8080.
 

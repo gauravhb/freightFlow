@@ -27,6 +27,8 @@ test('LOC-UI-02 manual update is today\'s latest, committed after 21:00', async 
   await page.goto(`/bookings/${b.id}/loc`);
   await page.getByRole('button', { name: 'Add location' }).click();
   await page.getByLabel('Place').fill('Rewari, Haryana');
+  await page.getByLabel('State').selectOption('Haryana');
+  await page.getByLabel('PIN code').fill('123401');
   await page.getByLabel('Note').fill('Driver called, on NH-48');
   await page.getByRole('dialog').getByRole('button', { name: 'Add location' }).click();
   const today = page.locator('tbody tr').first();

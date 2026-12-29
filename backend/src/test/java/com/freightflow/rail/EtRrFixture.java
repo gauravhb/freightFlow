@@ -3,14 +3,9 @@ package com.freightflow.rail;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 
 import java.io.ByteArrayOutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
-/**
- * Builds an eT-RR-like PDF for tests (our own layout; the real sample eT-RR is not yet available).
- * {@code main} writes the fixture used by the Playwright journey: e2e/fixtures/ett-rr-282000012.pdf.
- */
+/** Builds an eT-RR-like PDF for tests (our own layout; the real sample eT-RR is not yet available). */
 public final class EtRrFixture {
     private EtRrFixture() {}
 
@@ -38,16 +33,4 @@ public final class EtRrFixture {
         }
     }
 
-    /** Containers used by the e2e journey RAIL-UI-03 (two are booked there, the third is unknown). */
-    public static final List<String> E2E_CONTAINERS = List.of(
-            com.freightflow.booking.ContainerNo.withCheckDigit("TGHU100001"),
-            com.freightflow.booking.ContainerNo.withCheckDigit("TGHU100002"),
-            com.freightflow.booking.ContainerNo.withCheckDigit("MSKU123456"));
-
-    public static void main(String[] args) throws Exception {
-        Path out = Path.of(args.length > 0 ? args[0] : "../e2e/fixtures/ett-rr-282000012.pdf");
-        Files.createDirectories(out.getParent());
-        Files.write(out, pdf("282000012", "26121130851", "DLIB", "MLGC", "16-12-2026", E2E_CONTAINERS));
-        System.out.println("wrote " + out.toAbsolutePath() + " containers " + E2E_CONTAINERS);
-    }
 }

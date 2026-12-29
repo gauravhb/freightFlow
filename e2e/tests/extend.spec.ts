@@ -47,15 +47,17 @@ test('EXT-UI-02 failed extension: Retry from Needs attention clears it', async (
   await advance(request, { hours: 3 });
 
   await page.goto('/tower');
-  const item = page.locator('.row', { hasText: 'Auto-extension failed' }).filter({ hasText: fmtContainer(b.container) });
-  await expect(item).toBeVisible();
-  // It has also been at the terminal for over 48 h, so Over free time is listed too.
+  // EXT-008: a failed extension turns "EWB expiring in under 24 h" red, with Retry
+  const item = page.locator('.row[data-type="EXPIRING"]').filter({ hasText: fmtContainer(b.container) });
+  await expect(item).toContainText('Extension failed');
+  await expect(item.locator('.b.r')).toHaveText('EWB expiring in under 24 h');
+  // It has also been at the terminal for over 48 h, so Dwell over free time is listed too.
   const count = page.locator('.nav a', { hasText: 'Exceptions' }).locator('.n');
-  await expect(count).toHaveText('2');
+  const before = Number(await count.innerText());
   await item.getByRole('button', { name: 'Retry extension' }).click();
   await expect(item).toHaveCount(0);
-  await expect(count).toHaveText('1');
-  await expect(page.locator('.row', { hasText: 'Over free time' })).toBeVisible();
+  await expect(count).toHaveText(String(before - 1));
+  await expect(page.locator('.row', { hasText: 'Dwell over free time' })).toBeVisible();
 
   await page.goto(`/bookings/${b.id}`);
   await expect(page.locator('h3:has-text("Extension log") + div tbody tr')).toContainText('Neha Kulkarni');

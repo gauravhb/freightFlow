@@ -31,7 +31,7 @@ test('EWB-UI-02 clearing a Part B gap from the control tower', async ({ page, re
   await page.request.put(`/api/v1/bookings/${b.id}/rail`, { data: { rrNo: rr, fnr: fnr() } });
 
   await page.goto('/tower');
-  const item = page.locator('.row', { hasText: 'Part B not updated' });
+  const item = page.locator('.row', { hasText: 'EWB gap' });
   await expect(item).toContainText(fmtContainer(b.container));
   await item.getByRole('link').click();
   await expect(page.locator('.pbl.r')).toContainText(`Rail · ${rr}`);
@@ -40,5 +40,5 @@ test('EWB-UI-02 clearing a Part B gap from the control tower', async ({ page, re
   await expect(page.locator('h3:has-text("Part B history") + div tbody tr').last()).toContainText('Filed');
 
   await page.getByRole('link', { name: 'Control tower' }).click();
-  await expect(page.locator('.row', { hasText: 'Part B not updated' })).toHaveCount(0);
+  await expect(page.locator('.row', { hasText: 'EWB gap' })).toHaveCount(0);
 });

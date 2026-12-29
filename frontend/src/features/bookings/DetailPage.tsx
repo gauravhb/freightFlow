@@ -12,9 +12,9 @@ import { EwbTab } from './EwbTab';
 import { LrTab } from './LrTab';
 import { RailTab } from './RailTab';
 import { LocTab } from './LocTab';
-import { ChargesTab } from './ChargesTab';
+import { copyLink, QrDialog } from './LrTab';
 
-const TABS: [string, string][] = [['ewb', 'e-Way Bill'], ['lr', 'LR'], ['rail', 'Rail'], ['loc', 'Location history'], ['ch', 'Charges']];
+const TABS: [string, string][] = [['ewb', 'e-Way Bill'], ['lr', 'LR'], ['rail', 'Rail'], ['loc', 'Location history']];
 
 export const useDetail = (id: number) =>
   useQuery({ queryKey: ['booking', id], queryFn: () => api.get<Detail>(`/api/v1/bookings/${id}`) });
@@ -39,7 +39,7 @@ export function DetailPage() {
   const qc = useQueryClient();
   const q = useDetail(id);
   const { busy, run } = useAct();
-  const [dlg, setDlg] = useState<'' | 'truck2' | 'pod'>('');
+  const [dlg, setDlg] = useState<'' | 'truck2' | 'pod' | 'qr'>('');
   if (q.isPending) return <Loading />;
   if (q.error) return <><ErrorBox e={q.error} /><p className="pad"><Link to="/bookings">Back to bookings</Link></p></>;
   const d = q.data;
@@ -79,7 +79,9 @@ export function DetailPage() {
           <p className="sub">{b.consignorCity} → {b.consigneeCity} · {b.goods} · {b.containerSize}ft <span className="tiny">· {b.bookingNo}</span></p>
         </div>
         <div className="acts">
-          <a className="btn ghost" href={`/t/${b.trackingToken}`} target="_blank" rel="noopener"><Icon n="link" s={16} />Customer view</a>
+          <a className="btn ghost" href={d.bookingUrl} target="_blank" rel="noopener"><Icon n="link" s={16} />Customer view</a>
+          <button className="ghost" onClick={() => copyLink(d.bookingUrl, 'Booking link')} data-url={d.bookingUrl}>Copy booking link</button>
+          <button className="ghost" onClick={() => setDlg('qr')}>Booking QR</button>
           {nx && <button onClick={nx[1]} disabled={busy}>{nx[0]}</button>}
         </div>
       </div>
@@ -87,7 +89,7 @@ export function DetailPage() {
         <div><small>Invoice</small><b className="num">{b.invoiceNo}</b></div>
         <div><small>e-Way Bill</small><b className="num">{fe(b.ewbNo)}</b><EwbBadge expiresAt={d.ewb.ewb.expiresAt} open={open} now={now} /></div>
         <div><small>LR</small><b className="num"><Link to={`/bookings/${id}/lr`}>{d.lr.lrNo}</Link></b><span className="tiny">v{d.lr.currentVersion}</span></div>
-        <div><small>RR / FNR</small><b className="num">{rk ? `${rk.rrNo} / ${rk.fnr}` : 'Not linked'}</b></div>
+        <div><small>RR / FNR</small><b className="num">{rk ? `${rk.rrNo} / ${rk.fnr}` : 'Not linked'}</b>{d.rail && <span className="tiny">EWB doc {d.rail.docNo}</span>}</div>
       </div>
       <section className="card stp" aria-label="Journey">
         {steps.map(([k, l, icn, v]) => {
@@ -116,8 +118,8 @@ export function DetailPage() {
         {tab === 'lr' && <LrTab d={d} />}
         {tab === 'rail' && <RailTab d={d} />}
         {tab === 'loc' && <LocTab d={d} />}
-        {tab === 'ch' && <ChargesTab d={d} />}
       </section>
+      {dlg === 'qr' && <QrDialog url={d.bookingUrl} title="Booking QR" note="Shows the whole journey, including rail. Share it with the consignor or consignee." onClose={() => setDlg('')} />}
       {dlg === 'truck2' && (
         <Modal title="Add last-mile truck" okLabel="Save and revise LR" onClose={() => setDlg('')}
           onOk={async (f) => {

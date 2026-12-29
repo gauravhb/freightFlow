@@ -12,7 +12,8 @@ export function EwbTab({ d }: { d: Detail }) {
   const now = useNow();
   const { busy, run } = useAct();
   const e = d.ewb.ewb, b = d.booking, open = b.stage !== 'delivered';
-  const fail = d.exceptions.find((x) => x.type === 'EXTFAIL');
+  const fail = d.exceptions.find((x) => x.type === 'EXPIRING' && x.tone === 'r');
+  const alert = d.exceptions.find((x) => x.type === 'RR_ALERT');
   const id = b.id;
   return (
     <div className="pad" style={{ display: 'grid', gap: 18 }}>
@@ -23,8 +24,12 @@ export function EwbTab({ d }: { d: Detail }) {
         <div className="stat"><small>Extensions</small><b className="num">{d.ewb.extensions.length}</b></div>
       </div>
       {open && fail && (
-        <div className="pbl r" role="alert"><Icon n="alert" /><span className="grow">Auto-extension failed: {fail.detail}</span>
+        <div className="pbl r" role="alert"><Icon n="alert" /><span className="grow">{fail.detail}</span>
           <button className="red sm" disabled={busy} onClick={() => run(() => api.post(`/api/v1/bookings/${id}/ewb/extend`), 'Extension filed.')}>Retry extension</button></div>
+      )}
+      {open && alert && (
+        <div className="pbl r" role="alert"><Icon n="alert" /><span className="grow">RR portal alert. {alert.detail}</span>
+          <a className="btn red sm" href={`/bookings/${id}/rail`}>Correct RR</a></div>
       )}
       {open && (
         <label className="fl" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -39,13 +44,14 @@ export function EwbTab({ d }: { d: Detail }) {
         <h3 className="mb8">Part B history</h3>
         <div className="card scroll">
           <table>
-            <thead><tr><th>Filed</th><th>Mode</th><th>Vehicle / RR</th><th>From place</th><th>Status</th></tr></thead>
+            <thead><tr><th>Filed</th><th>Mode</th><th>Vehicle / RR</th><th>Document no. sent</th><th>From place</th><th>Status</th></tr></thead>
             <tbody>
               {d.ewb.partB.map((p) => (
                 <tr key={p.id}>
                   <td className="num">{fdt(p.filedAt ?? p.createdAt)}</td>
                   <td><Bd c={p.mode === 'RAIL' ? 'o' : 'n'}>{cap(p.mode)}</Bd></td>
                   <td className="num strong">{p.ref}</td>
+                  <td className="num">{p.docNo ?? p.ref}{p.portalAlertCode && <div><Bd c="r">Portal {p.portalAlertCode}</Bd> <span className="tiny">{p.portalAlertMsg}</span></div>}</td>
                   <td>{p.fromPlace}</td>
                   <td><PartBStatus s={p.status} />{p.status !== 'FILED' && p.lastError && <div className="tiny">{p.lastError}</div>}</td>
                 </tr>
@@ -59,11 +65,11 @@ export function EwbTab({ d }: { d: Detail }) {
         {d.ewb.extensions.length ? (
           <div className="card scroll">
             <table>
-              <thead><tr><th>Filed</th><th>From place</th><th>Remaining</th><th>Reason</th><th>New validity</th><th>Filed by</th></tr></thead>
+              <thead><tr><th>Filed</th><th>From place</th><th>Remaining</th><th>Reason</th><th>Document no.</th><th>New validity</th><th>Filed by</th></tr></thead>
               <tbody>
                 {[...d.ewb.extensions].reverse().map((x) => (
-                  <tr key={x.filedAt}><td className="num">{fdt(x.filedAt)}</td><td>{x.fromPlace}</td><td className="num">{x.remainingKm} km</td>
-                    <td>{x.reason}</td><td className="num">{fdt(x.newExpiry)}</td><td>{x.filedBy}</td></tr>
+                  <tr key={x.filedAt}><td className="num">{fdt(x.filedAt)}</td><td>{x.fromPlace}<div className="tiny">{x.fromState} {x.fromPin}</div></td><td className="num">{x.remainingKm} km</td>
+                    <td>{x.reason}<div className="tiny">Code {x.reasonCode}{x.remarks ? ` · ${x.remarks}` : ''}</div></td><td className="num">{x.docNo}</td><td className="num">{fdt(x.newExpiry)}</td><td>{x.filedBy}</td></tr>
                 ))}
               </tbody>
             </table>

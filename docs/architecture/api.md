@@ -28,6 +28,8 @@ and are scoped to the session's tenant. Errors: `application/problem+json` with 
 | POST | `/bookings/{id}/rail/events` `{station, event, at, eta?}` | RAIL-013 |
 | POST | `/rail/ett-rr` `{fileName, pdfBase64}` → preview `{id, rrNo, fnr, fromCode, toCode, matched, alreadyLinked, unmatched}` | RAIL-012 |
 | POST | `/rail/ett-rr/{id}/confirm` `{fnr?}` | RAIL-012 |
+| GET | `/rail/ett-rr/{id}` | RAIL-012 preview of an earlier upload |
+| GET | `/places` → `{states, terminals[{name, code, state, pin}]}` | LOC-001 state list for manual locations |
 | GET | `/rail/tracker?status=&q=` | RAIL |
 | GET/POST | `/bookings/{id}/locations` | LOC |
 | GET | `/exceptions?type=` | EXC |

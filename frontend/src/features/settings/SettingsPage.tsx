@@ -28,8 +28,8 @@ export function SettingsPage() {
     setBusy(true); setErr('');
     try {
       await api.put('/api/v1/settings', {
-        lrTerms: fv(f, 'terms'), freeTimeHours: Number(fv(f, 'free')), groundRentPerDayRupees: Number(fv(f, 'ground').replace(/[,₹\s]/g, '')),
-        digestTime: fv(f, 'digest'), alertEmails: fv(f, 'alerts'), loginPasswordEnabled: on('pw'), loginOtpEnabled: on('otp'),
+        lrTerms: fv(f, 'terms'), freeTimeHours: Number(fv(f, 'free')),
+        alertEmails: fv(f, 'alerts'), loginPasswordEnabled: on('pw'), loginOtpEnabled: on('otp'),
         autoExtendDefault: on('auto'),
       });
       await qc.invalidateQueries();
@@ -55,10 +55,6 @@ export function SettingsPage() {
           <div className="pad" style={{ display: 'grid', gap: 12 }}>
             <div className="fg">
               <label>Terminal free time (hours)<input name="free" inputMode="numeric" defaultValue={s.freeTimeHours} /></label>
-              <label>Ground rent per day (₹)<input name="ground" inputMode="numeric" defaultValue={s.groundRentPerDayPaise / 100} /></label>
-            </div>
-            <div className="fg">
-              <label>Customer daily digest at<input name="digest" defaultValue={s.digestTime} /></label>
               <label>Alert recipients<input name="alerts" defaultValue={s.alertEmails} placeholder="ops@example.com, …" /></label>
             </div>
             <label style={sw}>Auto-extend new bookings<input type="checkbox" className="sw" name="auto" defaultChecked={s.autoExtendDefault} /></label>

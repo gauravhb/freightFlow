@@ -16,7 +16,7 @@ import { RailPage } from '../features/rail/RailPage';
 import { ExceptionsPage } from '../features/exceptions/ExceptionsPage';
 import { ExtendPage } from '../features/extend/ExtendPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
-import { TrackPage } from '../features/track/TrackPage';
+import { LrTrackPage, TrackPage } from '../features/track/TrackPage';
 
 
 export function App() {
@@ -32,6 +32,8 @@ export function App() {
     <>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/t/b/:token" element={<TrackPage />} />
+        <Route path="/t/lr/:token" element={<LrTrackPage />} />
         <Route path="/t/:token" element={<TrackPage />} />
         <Route path="/*" element={<Authed />} />
       </Routes>
@@ -59,13 +61,18 @@ function Authed() {
         <Route path="/rail" element={<RailPage />} />
         <Route path="/exceptions" element={<ExceptionsPage />} />
         <Route path="/extend" element={<ExtendPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings" element={me.data.user.admin ? <SettingsPage /> : <AdminOnly />} />
         <Route path="*" element={<p>Page not found. <NavLink to="/tower">Go to Control tower</NavLink></p>} />
       </Routes>
     </Shell>
   );
 }
 
+
+/** AUTH-012: Ops staff who open a Settings link see this instead of the screen. */
+function AdminOnly() {
+  return <section className="card pad"><h1>Settings</h1><p className="sub">Admins only. Ask your FreightFlow admin to change settings.</p></section>;
+}
 
 function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const exc = useExceptions();
@@ -81,7 +88,7 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const items: [string, string, string, number?][] = [
     ['/tower', 'Control tower', 'tower'], ['/bookings', 'Bookings', 'book'], ['/new', 'New booking', 'plus'],
     ['/rail', 'Rail tracker', 'rail'], ['/exceptions', 'Exceptions', 'alert', count], ['/extend', 'Auto-extend', 'clock'],
-    ['/settings', 'Settings', 'gear'],
+    ...(me.user.admin ? [['/settings', 'Settings', 'gear'] as [string, string, string]] : []),
   ];
   const search = (e: FormEvent) => {
     e.preventDefault();

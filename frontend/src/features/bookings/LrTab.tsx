@@ -3,7 +3,22 @@ import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { api } from '../../lib/api';
 import { Icon } from '../../lib/icons';
-import { ErrorBox, Loading, toast } from '../../lib/ui';
+import { ErrorBox, Loading, Modal, toast } from '../../lib/ui';
+
+/** Copies a link, falling back to a prompt where the clipboard is blocked. */
+export async function copyLink(url: string, what: string) {
+  try { await navigator.clipboard.writeText(url); toast(`${what} copied.`); }
+  catch { window.prompt(`Copy the ${what.toLowerCase()}`, url); }
+}
+
+export function QrDialog({ url, title, note, onClose }: { url: string; title: string; note: string; onClose: () => void }) {
+  return (
+    <Modal title={title} okLabel="Copy link" onClose={onClose} onOk={() => copyLink(url, 'Link')}>
+      <div style={{ display: 'grid', justifyItems: 'center', gap: 8 }}><Qr url={url} /></div>
+      <p className="tiny">{note}</p><p className="tiny num" style={{ wordBreak: 'break-all' }}>{url}</p>
+    </Modal>
+  );
+}
 import { fc, fe } from '../../lib/format';
 import type { Detail, LrContent, LrInfo } from '../../lib/types';
 
@@ -17,10 +32,6 @@ export function LrTab({ d }: { d: Detail }) {
   const lr = q.data;
   const v = sel && lr.versions.some((x) => x.version === sel) ? sel : lr.currentVersion;
   const ver = lr.versions.find((x) => x.version === v)!;
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(d.trackingUrl); toast('Tracking link copied.'); }
-    catch { window.prompt('Copy the tracking link', d.trackingUrl); }
-  };
   return (
     <div className="pad" style={{ display: 'grid', gap: 14 }}>
       <div className="acts">
@@ -32,7 +43,7 @@ export function LrTab({ d }: { d: Detail }) {
         <span style={{ flex: '1 1 0' }} />
         <a className="btn sec sm" href={`/api/v1/bookings/${id}/lr/versions/${v}/pdf`} download><Icon n="down" s={14} />Download PDF</a>
         <button className="sec sm" onClick={() => window.print()}><Icon n="print" s={14} />Print</button>
-        <button className="ghost sm" onClick={copy} data-url={d.trackingUrl}><Icon n="link" s={14} />Copy tracking link</button>
+        <button className="ghost sm" onClick={() => copyLink(d.lrUrl, 'LR link')} data-url={d.lrUrl}><Icon n="link" s={14} />Copy LR link</button>
       </div>
       {ver.changeNote && <p className="tiny">v{ver.version}: {ver.changeNote} · {ver.createdBy}</p>}
       <LrDoc c={ver.content} superseded={ver.superseded} />
