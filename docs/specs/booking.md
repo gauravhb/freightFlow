@@ -2,7 +2,7 @@
 
 **Status:** agreed (prototype)
 **Rule prefix:** `BKG`
-**Related:** `ewb.md` (fetch and transporter check), `lr.md` (LR issued on save), `rail-tracker.md` (rail stage), `charges.md`
+**Related:** `ewb.md` (fetch and transporter check), `lr.md` (LR issued on save), `rail-tracker.md` (rail stage), `exceptions.md` (Not assigned)
 
 ## Purpose
 A booking is one container's door-to-door movement. It ties together invoice, EWB, LR,
@@ -10,7 +10,7 @@ RR and location, and moves through the journey stages until delivery.
 
 ## Rules
 - **BKG-001** One booking = one container = one invoice = one EWB = one LR.
-- **BKG-002** A new booking starts with the EWB number. FreightFlow fetches the EWB (see `ewb.md`). If the tenant is not the transporter, the booking is **blocked** with a clear message naming the consignor and the GSTIN to assign; nothing is saved.
+- **BKG-002** A new booking starts with the EWB number. FreightFlow fetches the EWB (see `ewb.md`). If the tenant is not the transporter, the booking is **blocked** with a clear message naming the consignor and the GSTIN to assign; no booking is saved. The attempt is recorded and listed as the exception "Not assigned" (`EXC-008`).
 - **BKG-003** After a successful fetch, consignor, consignee, invoice, goods, HSN, distance and validity come from the EWB and are read-only.
 - **BKG-004** The user enters: container number (ISO 6346, check digit validated), size (20/40), seal, gross weight, origin terminal, destination terminal, payment mode (PAID / TO PAY / BILLING), freight split (first mile, rail, last mile; all-in = sum), first-mile truck (vehicle no., driver name, driver mobile).
 - **BKG-005** On save: Booking No. assigned, LR v1.0 issued (`lr.md`), Part B filed with the first-mile truck (`ewb.md`), stage = First mile. All in one transaction; if Part B filing fails, the booking is still saved and an exception is raised (`exceptions.md`).
@@ -22,7 +22,7 @@ RR and location, and moves through the journey stages until delivery.
 - **BKG-011** Bookings list columns (as in the prototype): Container (size · Booking No. subtle), Route (terminals, consignor), Stage (leg bar + text), e-Way Bill (number + validity badge), LR (road; number + version), RR / FNR (rail; or "Not linked yet"). Invoice is searchable but not a column. Stage filter pills with counts.
 - **BKG-012** Search matches container, invoice, EWB, LR, RR, FNR, consignor, consignee, truck number, Booking No.
 - **BKG-013** In the list, clicking the LR opens the booking on the LR tab; clicking the RR (when linked) opens the Rail tab; clicking elsewhere opens the EWB tab. The tab is part of the URL.
-- **BKG-014** Booking detail tabs: e-Way Bill | LR | Rail | Location history | Charges.
+- **BKG-014** Booking detail tabs: e-Way Bill | LR | Rail | Location history. The header shows "Copy booking link" and the booking QR (`TRK-006`).
 
 ## Screens and user actions
 - `#bookings` list, `#new` new booking, `#b-<id>/<tab>` detail (`docs/screens/3-booking-detail.png`).
@@ -43,7 +43,7 @@ RR and location, and moves through the journey stages until delivery.
 ## Test scenarios
 ### API integration
 - **BKG-IT-01** Create booking with assigned EWB (GSP mock) → 201; rows in booking, container, lr_version (v1.0), ewb_partb (truck), audit_log; Booking No. matches format.
-- **BKG-IT-02** EWB with other transporter → 422 with message; no rows written.
+- **BKG-IT-02** EWB with other transporter → 422 with message; no booking rows written, one `booking_block` row (listed as Not assigned).
 - **BKG-IT-03** Two bookings same day → `-0001`, `-0002`; next IST day → `-0001` (move clock).
 - **BKG-IT-04** Invalid container check digit, duplicate EWB, duplicate open container → 422.
 - **BKG-IT-05** Full lifecycle through the API: gate-in → RR link → arrival (rail mock) → last mile → POD; stage and LR versions correct at each step.
@@ -61,3 +61,4 @@ RR and location, and moves through the journey stages until delivery.
 - 2026-12-16: BKG-011 columns aligned with the prototype list (invoice dropped as a column, EWB validity shown as a badge, LR version added). *(changed without prior approval — pending review)*
 - 2026-12-16: There is no "Record arrival" button: arrival at the destination terminal comes only from the rail feed (RAIL-007). *(changed without prior approval — pending review)*
 - 2026-12-16: The New booking screen shows the two sandbox EWB numbers ("you are transporter" / "other transporter") only while the GSP mode is Sandbox. *(changed without prior approval — pending review)*
+- 2026-12-29: Handover 29 Dec (decision 22): Charges tab removed; freight is still entered at booking (BKG-004) and printed on the LR as road freight. A blocked attempt (BKG-002) is recorded and listed as "Not assigned" (`EXC-008`). Still one container per booking.

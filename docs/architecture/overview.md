@@ -27,8 +27,7 @@ Why: one small server, one thing to deploy and back up, no message broker or cac
 | `extension` | auto-extend engine, extension log |
 | `rail` | rakes, RR/FNR link, rail status adapter, tracker |
 | `location` | location events, daily snapshot |
-| `exception` | computed exceptions, acknowledgements |
-| `charges` | freight, ground rent |
+| `exception` | computed exceptions (8 types), acknowledgements, owners |
 | `controltower` | summary read model |
 | `tracking` | public tracking |
 

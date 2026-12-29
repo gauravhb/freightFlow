@@ -20,19 +20,21 @@ One meaning per term. Use these words in specs, code names and UI text.
 | **GSP** | GST Suvidha Provider: the licensed API gateway FreightFlow uses to talk to the NIC EWB system. | Vendor not chosen yet; mocked. |
 | **LR (Lorry Receipt)** | Relink's contract of carriage for the **two truck legs only** (first mile and last mile). | **No rail information on the LR.** Format `RLM/26-27/MMB/NNNNNN`. |
 | **LR version** | v1.0 at issue; v1.1, v1.2… for later changes. Old versions are kept, stamped SUPERSEDED. | The LR number never changes. |
-| **RR (Railway Receipt)** | The railway's receipt for a rake. **One RR per rake**, shared by every container on it. | Entered manually from FOIS. |
+| **RR (Railway Receipt)** | The railway's receipt for a rake. **One RR per rake**, shared by every container on it. | Stored as printed (9 digits). On the EWB it is filed as `F` + from-station code + RR (FOIS). |
 | **FNR** | Freight Note Reference: 11-digit number used to track the rake's movement. | Comes with the RR. |
 | **Rake** | A train of wagons carrying many containers (Relink's and others'). | Only the tenant's own containers are linked. |
-| **eT-RR** | The electronic RR PDF issued by the terminal/railway. | Upload is parked (not in scope now). |
-| **FOIS** | Indian Railways' Freight Operations Information System, where RR/FNR details come from. | Live feed parked; mocked. |
+| **eT-RR** | The electronic RR PDF issued by the railway. | Uploaded on the Rail tracker; its containers are matched to the tenant's open bookings. |
+| **FOIS** | Indian Railways' Freight Operations Information System, where RR/FNR details come from. | Live feed via ULIP/FOIS once approved; manual station events until then. |
 | **Terminal** | Rail container terminal / ICD (e.g. DLIB, MLGC). | Chosen from a list. |
 | **Stage** | Where the booking is in its journey: First mile → At origin terminal → On rail → At destination terminal → Last mile → Delivered. | Codes: `road1, terminal, rail, arrived, road2, delivered`. |
 | **First mile / Last mile** | Truck leg from consignor to origin terminal / from destination terminal to consignee. | Both are on the LR. |
-| **Free time** | Hours a container may sit at a terminal before ground rent applies (default 48 h). | Tenant setting. |
-| **Ground rent** | Charge for terminal dwell beyond free time, per day. | Tenant setting. |
+| **Free time** | Hours a container may sit at a terminal before the Dwell warning (default 48 h). | Tenant setting. No ground rent is computed. |
 | **Location history** | One authoritative location per container per IST day, committed at 21:00 IST. | |
-| **Exception** | Something needing a human. Only 3 types now: Part B not updated, Auto-extension failed, Over free time. | |
+| **Exception** | Something needing a human. Eight types: EWB gap, EWB expiring <24 h, Window open with auto-extend off, EWB lapsed, Location stale, Dwell over free time, RR portal alert, Not assigned. | Each has age and owner. |
 | **Control tower** | The home dashboard for operations. | |
 | **Rail tracker** | Screen listing every container on rail with RR/FNR, last station and ETA. | |
-| **Tracking link** | Public page per booking (QR on the LR), no prices, GSTINs or personal data. | |
+| **Booking link** | Public page per booking showing road and rail; QR in the booking header. | No prices, GSTINs or personal data. |
+| **LR link** | Public page per LR showing only its road legs; the QR printed on the LR. | No rail, prices, GSTINs or personal data. |
+| **Ops staff / Admin** | The two user roles. Admin = Ops staff + Settings. | |
+| **Station code** | Railway code of a terminal's station (e.g. DLIB), used in the EWB rail document number. | From the place catalog or the eT-RR. |
 | **POD** | Proof of delivery; closes the booking. | |

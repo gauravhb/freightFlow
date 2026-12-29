@@ -6,7 +6,7 @@ through the real API with a real database, and through the real UI the way a use
 ## Layers (all three required per feature)
 
 ### 1. Rule tests (fast)
-- JUnit tests for pure logic: validity and window maths, numbering, precedence, ground rent.
+- JUnit tests for pure logic: validity and window maths, numbering, precedence, RR document number.
 - Test name starts with the spec rule ID: `@DisplayName("EXT-003 new validity is 1 day per 200 km, min 1")`.
 
 ### 2. API integration tests (real backend + real PostgreSQL)

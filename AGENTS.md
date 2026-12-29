@@ -30,17 +30,17 @@ the row's spec governs the work.
 
 | Feature | Words that point to it | Spec | Backend module | Frontend feature |
 |---|---|---|---|---|
-| Sign-in and users | login, password, OTP, user, logout, tenant | `docs/specs/auth.md` | `auth`, `tenancy` | `features/auth` |
+| Sign-in and users | login, password, OTP, user, logout, tenant, role, admin, ops staff | `docs/specs/auth.md` | `auth`, `tenancy` | `features/auth` |
 | Bookings | booking, BKG, new booking, container, invoice, consignor, consignee, POD, stage | `docs/specs/booking.md` | `booking` | `features/bookings` |
 | Lorry receipt (LR) | LR, lorry receipt, revision, version, superseded, PDF, print, QR | `docs/specs/lr.md` | `lr` | `features/lr` |
 | e-Way Bill and Part B | EWB, e-way bill, Part B, vehicle update, transporter, GSP, NIC | `docs/specs/ewb.md` | `ewb` | `features/ewb` |
 | Auto-extend | extension, extend, validity, expiry, window, 200 km, scheduler | `docs/specs/auto-extend.md` | `extension` | `features/extend` |
-| Rail tracker | RR, FNR, rake, train, rail, station, ETA, FOIS, ULIP | `docs/specs/rail-tracker.md` | `rail` | `features/rail` |
+| Rail tracker | RR, FNR, eT-RR, rake, train, rail, station, ETA, FOIS, ULIP | `docs/specs/rail-tracker.md` | `rail` | `features/rail` |
 | Location history | location, snapshot, 21:00, daily place, source, confidence | `docs/specs/location-history.md` | `location` | `features/location` |
 | Exceptions | exception, needs attention, alert, over free time, dwell, failed extension | `docs/specs/exceptions.md` | `exception` | `features/exceptions` |
 | Control tower | dashboard, control tower, home, counts, overview | `docs/specs/control-tower.md` | `controltower` | `features/tower` |
-| Charges | charges, freight, ground rent, detention, billing | `docs/specs/charges.md` | `charges` | `features/charges` |
-| Public tracking | tracking link, QR page, customer view, share | `docs/specs/public-tracking.md` | `tracking` | `features/track` |
+| Charges (retired) | charges, freight, ground rent, detention, billing | `docs/specs/charges.md` (retired; freight in `booking.md`, `lr.md`) | – | – |
+| Public tracking | tracking link, booking link, LR link, QR page, customer view, share | `docs/specs/public-tracking.md` | `tracking` | `features/track` |
 | Settings | settings, LR format, terms, free time, alert recipients | `docs/specs/settings.md` | `tenancy` | `features/settings` |
 
 Cross-cutting rules (multi-tenancy, IST time, audit, money, numbering) are in
