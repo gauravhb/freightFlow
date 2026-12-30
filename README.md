@@ -60,11 +60,20 @@ cd backend && mvn verify
 
 Runs unit tests and API integration tests against a real PostgreSQL 16 (Testcontainers; Docker must be running).
 
+Once per machine, install the Playwright browser:
+
 ```bash
-cd e2e && npm ci && ./run-stack.sh && npx playwright test --trace off
+cd e2e && npm ci && npx playwright install chromium
 ```
 
-Starts PostgreSQL and the jar with the `e2e` profile, then runs the user journeys. `./run-stack.sh stop` stops it.
+Then start the stack and run the journeys:
+
+```bash
+cd e2e && ./run-stack.sh && npx playwright test --trace off
+```
+
+Starts PostgreSQL and the jar with the `e2e` profile, then runs the user journeys. Add `--headed` to watch the
+browser or `--ui` for Playwright's step-by-step viewer. `./run-stack.sh stop` stops it.
 
 ## Deploy (one small VM)
 
